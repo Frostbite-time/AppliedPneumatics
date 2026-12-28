@@ -21,8 +21,23 @@ repositories {
     mavenCentral()
     mavenLocal()
     maven {
-        name = "Modrinth"
-        url = "https://api.modrinth.com/maven"
+        name = "CurseMaven"
+        url = "https://cursemaven.com"
+        content {
+            includeGroup "curse.maven"
+        }
+    }
+    maven {
+        name = "BlameJared"
+        url = "https://maven.blamejared.com"
+    }
+    maven {
+        name = "ModMaven"
+        url = "https://modmaven.dev"
+    }
+    maven {
+        name = "Shedaniel"
+        url = "https://maven.shedaniel.me"
     }
 }
 
@@ -123,28 +138,29 @@ obfuscation {
 dependencies {
 
     // 如果遇到AE的AT应用出问题，首先检查一下是不是有些依赖项忘记把前置放进来了
-    compileOnly "org.jetbrains:annotations:26.0.2"
-    modCompileOnly "maven.modrinth:ae2:${ae2_version}"
-    modLocalRuntime "maven.modrinth:ae2:${ae2_version}"
-    modLocalRuntime "maven.modrinth:guideme:20.1.11"
+    compileOnly "org.jetbrains:annotations:26.1.0"
+    modCompileOnly "appeng:appliedenergistics2-forge:${ae2_version}"
+    modLocalRuntime "appeng:appliedenergistics2-forge:${ae2_version}"
+    modLocalRuntime "org.appliedenergistics:guideme:20.1.15"
 
     // 气动工艺
-    modCompileOnly "maven.modrinth:pneumaticcraft-repressurized:6.0.21"
-    modLocalRuntime "maven.modrinth:pneumaticcraft-repressurized:6.0.21"
+    modCompileOnly "me.desht.pneumaticcraft:pneumaticcraft-repressurized:6.0.23+mc1.20.1"
+    modLocalRuntime "me.desht.pneumaticcraft:pneumaticcraft-repressurized:6.0.23+mc1.20.1"
 
     // mega元件
-    modCompileOnly "maven.modrinth:mega:forge-2.4.6"
-    modLocalRuntime "maven.modrinth:mega:forge-2.4.6"
-    modCompileOnly "maven.modrinth:cloth-config:11.1.136+forge"
-    modLocalRuntime "maven.modrinth:cloth-config:11.1.136+forge"
+    modCompileOnly "curse.maven:mega-cells-622112:6175008"
+    modLocalRuntime "curse.maven:mega-cells-622112:6175008"
+    modCompileOnly "me.shedaniel.cloth:cloth-config-forge:11.1.165"
+    modLocalRuntime "me.shedaniel.cloth:cloth-config-forge:11.1.165"
 
     // EAE
-    modCompileOnly "maven.modrinth:extended-ae:1.20-1.4.2-forge"
-    modLocalRuntime "maven.modrinth:extended-ae:1.20-1.4.2-forge"
-    modCompileOnly "maven.modrinth:glodium:1.20-1.5-forge"
-    modLocalRuntime "maven.modrinth:glodium:1.20-1.5-forge"
+    modCompileOnly "curse.maven:ex-pattern-provider-892005:9304849"
+    modLocalRuntime "curse.maven:ex-pattern-provider-892005:9304849"
+    modCompileOnly "curse.maven:glodium-957920:5226922"
+    modLocalRuntime "curse.maven:glodium-957920:5226922"
 
-    modLocalRuntime "maven.modrinth:jei:zzpNSbJZ"
+    modLocalRuntime "mezz.jei:jei-${minecraft_version}-forge:15.75.0.244"
+    modLocalRuntime "net.mezzdev.config:mezz_config-${minecraft_version}-forge:0.7.6"
     // If you wish to declare dependencies against mods, make sure to use the 'mod*' configurations so that they're remapped.
 	// See https://github.com/neoforged/ModDevGradle/blob/main/LEGACY.md#remapping-mod-dependencies for more information.
 	
