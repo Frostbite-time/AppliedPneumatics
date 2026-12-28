@@ -22,14 +22,19 @@ import appeng.blockentity.grid.AENetworkedBlockEntity;
 import appeng.core.definitions.AEItems;
 import appeng.core.localization.PlayerMessages;
 import appeng.helpers.IPriorityHost;
+import appeng.helpers.ResourceConversion;
+import appeng.helpers.externalstorage.GenericStackFluidHandler;
 import appeng.helpers.externalstorage.GenericStackInv;
+import appeng.helpers.externalstorage.GenericStackItemHandler;
 import appeng.helpers.patternprovider.PatternContainer;
 import appeng.menu.ISubMenu;
 import appeng.menu.MenuOpener;
 import appeng.menu.locator.MenuLocators;
+import appeng.util.InsertionOnlyResourceHandlerWithJournal;
 import appeng.util.SettingsFrom;
 import appeng.util.inv.AppEngInternalInventory;
 import appeng.util.inv.PlayerInternalInventory;
+import com.google.common.primitives.Ints;
 import com.wintercogs.appliedpneumatics.AppliedPneumatics;
 import com.wintercogs.appliedpneumatics.api.GenericInv.CombinedGenericInternalInventory;
 import com.wintercogs.appliedpneumatics.api.GenericInv.GenericStackInvWrapper;
@@ -65,8 +70,16 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.transfer.CombinedResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.TransferPreconditions;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.resource.Resource;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -99,6 +112,85 @@ public class MEAmadronProcessStationBlockEntity extends AENetworkedBlockEntity i
      * 输出槽 - 缓存，一旦收到物品，直接送回AE，允许能力系统输入
      */
     private final GenericStackInv outputInv = new GenericStackInv(this::setChanged, 9);
+    /**
+     * 对外暴露的输入槽视图：只允许提取（供无人机拿取交易材料），禁止外部写入
+     */
+    private final GenericStackInvWrapper externalInputInv = new GenericStackInvWrapper(inputInv)
+    {
+        @Override
+        public boolean canInsert()
+        {
+            return false;
+        }
+
+        @Override
+        public boolean isAllowedIn(int slot, AEKey what)
+        {
+            return false;
+        }
+
+        @Override
+        public long insert(int slot, AEKey what, long amount, Actionable mode)
+        {
+            return 0;
+        }
+    };
+    /**
+     * 对外暴露的输出槽视图：只允许写入，禁止外部提取
+     */
+    private final GenericStackInvWrapper externalOutputInv = new GenericStackInvWrapper(outputInv)
+    {
+        @Override
+        public boolean canExtract()
+        {
+            return false;
+        }
+
+        @Override
+        public long extract(int slot, AEKey what, long amount, Actionable mode)
+        {
+            return 0;
+        }
+    };
+    /**
+     * GENERIC_INTERNAL_INV 能力视图：兼容直接访问 GenericInternalInventory 的模组
+     */
+    private final CombinedGenericInternalInventory combinedGenericInv = new CombinedGenericInternalInventory(
+            externalInputInv,
+            new GenericStackInvWrapper(externalOutputInv)
+            {
+                @Override
+                public long insert(int slot, AEKey what, long amount, Actionable mode)
+                {
+                    MEStorage storage = getMainNode().isActive() ? getNetworkInventory() : null;
+                    long remaining = amount;
+                    long firstInsert = 0;
+                    if (storage != null)
+                    {
+                        firstInsert = storage.insert(what, amount, mode, IActionSource.ofMachine(MEAmadronProcessStationBlockEntity.this));
+                        remaining = amount - firstInsert;
+                        if (remaining <= 0)
+                            return amount;
+                    }
+
+                    return firstInsert + super.insert(slot, what, remaining, mode);
+                }
+            }
+    );
+    /**
+     * 26.1.2 Transfer API 中 AE2 的 GenericStackInvHandler 会直接走 setStack 绕过 GenericInternalInventory.insert/extract，
+     * 因此显式暴露组合 ResourceHandler：输入槽仅可提取，插入优先通过事务日志回收到 AE，剩余再落入输出槽。
+     */
+    private final ResourceHandler<ItemResource> itemHandler = new CombinedResourceHandler<>(
+            new GenericStackItemHandler(externalInputInv),
+            new MESinkResourceHandler<>(ItemResource.EMPTY, ResourceConversion.ITEM),
+            new GenericStackItemHandler(externalOutputInv)
+    );
+    private final ResourceHandler<FluidResource> fluidHandler = new CombinedResourceHandler<>(
+            new GenericStackFluidHandler(externalInputInv),
+            new MESinkResourceHandler<>(FluidResource.EMPTY, ResourceConversion.FLUID),
+            new GenericStackFluidHandler(externalOutputInv)
+    );
     /**
      * 样板优先级
      */
@@ -161,94 +253,38 @@ public class MEAmadronProcessStationBlockEntity extends AENetworkedBlockEntity i
                 (be, unused) -> be
         );
 
-        // 对外暴露GENERIC_INTERNAL_INV即可，AE会自动再注册物品、流体的适配器
+        // 显式注册物品与流体能力（优先级高于 AE2 LOWEST 阶段的 GenericInternalInventory 默认适配器）
+        event.registerBlockEntity(
+                Capabilities.Item.BLOCK,
+                APBlockEntities.ME_AMADRON_PROCESS_STATION_BLOCK_ENTITY.get(),
+                (be, direction) -> be.itemHandler
+        );
+        event.registerBlockEntity(
+                Capabilities.Item.BLOCK,
+                APBlockEntities.ME_AMADRON_EXTENDED_PROCESS_STATION_BLOCK_ENTITY.get(),
+                (be, direction) -> be.itemHandler
+        );
+        event.registerBlockEntity(
+                Capabilities.Fluid.BLOCK,
+                APBlockEntities.ME_AMADRON_PROCESS_STATION_BLOCK_ENTITY.get(),
+                (be, direction) -> be.fluidHandler
+        );
+        event.registerBlockEntity(
+                Capabilities.Fluid.BLOCK,
+                APBlockEntities.ME_AMADRON_EXTENDED_PROCESS_STATION_BLOCK_ENTITY.get(),
+                (be, direction) -> be.fluidHandler
+        );
+
+        // 同时保留 GENERIC_INTERNAL_INV，供直接访问 AE 通用库存能力的模组使用
         event.registerBlockEntity(
                 AECapabilities.GENERIC_INTERNAL_INV,
                 APBlockEntities.ME_AMADRON_PROCESS_STATION_BLOCK_ENTITY.get(),
-                (be, direction) -> {
-                    GenericStackInvWrapper inputWrapper = new GenericStackInvWrapper(be.inputInv)
-                    {
-                        // 防止无人机从外部塞入交易结果
-                        @Override
-                        public long insert(int slot, AEKey what, long amount, Actionable mode)
-                        {
-                            return 0;
-                        }
-                    };
-                    GenericStackInvWrapper outputWrapper = new GenericStackInvWrapper(be.outputInv)
-                    {
-                        @Override
-                        public long insert(int slot, AEKey what, long amount, Actionable mode)
-                        {
-                            // 任何意图塞入的物品，首先会尝试直接塞入ae内，剩余物塞入outputWrapper
-                            MEStorage storage = be.getNetworkInventory();
-                            long remaining = amount;
-                            long firstInsert = 0;
-                            if (storage != null)
-                            {
-                                firstInsert = storage.insert(what, amount, mode, IActionSource.ofMachine(be));
-                                remaining = amount - firstInsert;
-                                if (remaining <= 0)
-                                    return amount;
-                            }
-
-                            return firstInsert + super.insert(slot, what, remaining, mode);
-                        }
-
-                        // 防止被无人机从中取出内容物
-                        @Override
-                        public long extract(int slot, AEKey what, long amount, Actionable mode)
-                        {
-                            return 0;
-                        }
-                    };
-
-                    return new CombinedGenericInternalInventory(inputWrapper, outputWrapper);
-                }
+                (be, direction) -> be.combinedGenericInv
         );
         event.registerBlockEntity(
                 AECapabilities.GENERIC_INTERNAL_INV,
                 APBlockEntities.ME_AMADRON_EXTENDED_PROCESS_STATION_BLOCK_ENTITY.get(),
-                (be, direction) -> {
-                    GenericStackInvWrapper inputWrapper = new GenericStackInvWrapper(be.inputInv)
-                    {
-                        // 防止无人机从外部塞入交易结果
-                        @Override
-                        public long insert(int slot, AEKey what, long amount, Actionable mode)
-                        {
-                            return 0;
-                        }
-                    };
-                    GenericStackInvWrapper outputWrapper = new GenericStackInvWrapper(be.outputInv)
-                    {
-                        @Override
-                        public long insert(int slot, AEKey what, long amount, Actionable mode)
-                        {
-                            // 任何意图塞入的物品，首先会尝试直接塞入ae内，剩余物塞入outputWrapper
-                            MEStorage storage = be.getNetworkInventory();
-                            long remaining = amount;
-                            long firstInsert = 0;
-                            if (storage != null)
-                            {
-                                firstInsert = storage.insert(what, amount, mode, IActionSource.ofMachine(be));
-                                remaining = amount - firstInsert;
-                                if (remaining <= 0)
-                                    return amount;
-                            }
-
-                            return firstInsert + super.insert(slot, what, remaining, mode);
-                        }
-
-                        // 防止被无人机从中取出内容物
-                        @Override
-                        public long extract(int slot, AEKey what, long amount, Actionable mode)
-                        {
-                            return 0;
-                        }
-                    };
-
-                    return new CombinedGenericInternalInventory(inputWrapper, outputWrapper);
-                }
+                (be, direction) -> be.combinedGenericInv
         );
     }
 
@@ -1092,6 +1128,121 @@ public class MEAmadronProcessStationBlockEntity extends AENetworkedBlockEntity i
             UUID player = tag.getString("player").map(UUID::fromString).orElse(null);
 
             return new Job(offer, resource, player);
+        }
+    }
+
+    /**
+     * 事务安全的 AE 网络直写接收器：模拟/回滚阶段不修改 MEStorage，仅在根事务提交时写入 AE 网络，
+     * 若提交瞬间网络无空间或离线，则自动回退到 outputInv（仍满时仅物品掉落以防吞物）。
+     */
+    private final class MESinkResourceHandler<V extends Resource>
+            extends InsertionOnlyResourceHandlerWithJournal<V, Map<AEKey, Long>>
+    {
+        private final ResourceConversion<V> conversion;
+        private boolean injectingIntoNetwork;
+
+        private MESinkResourceHandler(V emptyResource, ResourceConversion<V> conversion)
+        {
+            super(emptyResource);
+            this.conversion = conversion;
+        }
+
+        @Override
+        protected boolean isValid(V resource)
+        {
+            return conversion.getKey(resource) != null;
+        }
+
+        @Override
+        protected @Nullable Map<AEKey, Long> createSnapshot()
+        {
+            return pendingSideEffect == null ? null : new HashMap<>(pendingSideEffect);
+        }
+
+        @Override
+        public int insert(V resource, int amount, TransactionContext transaction)
+        {
+            TransferPreconditions.checkNonEmptyNonNegative(resource, amount);
+            if (amount == 0 || injectingIntoNetwork || !getMainNode().isActive())
+            {
+                return 0;
+            }
+
+            MEStorage storage = getNetworkInventory();
+            if (storage == null)
+            {
+                return 0;
+            }
+
+            AEKey key = conversion.getKey(resource);
+            if (key == null)
+            {
+                return 0;
+            }
+
+            long alreadyPending = pendingSideEffect == null ? 0L : pendingSideEffect.getOrDefault(key, 0L);
+            long simulatedTotal = storage.insert(
+                    key,
+                    alreadyPending + amount,
+                    Actionable.SIMULATE,
+                    IActionSource.ofMachine(MEAmadronProcessStationBlockEntity.this)
+            );
+            int canAccept = Ints.saturatedCast(Math.max(0L, Math.min(amount, simulatedTotal - alreadyPending)));
+            if (canAccept <= 0)
+            {
+                return 0;
+            }
+
+            updateSnapshots(transaction);
+            if (pendingSideEffect == null)
+            {
+                pendingSideEffect = new HashMap<>();
+            }
+            pendingSideEffect.merge(key, (long) canAccept, Long::sum);
+            return canAccept;
+        }
+
+        @Override
+        protected void onRootCommit(@Nullable Map<AEKey, Long> originalState)
+        {
+            Map<AEKey, Long> committed = pendingSideEffect;
+            pendingSideEffect = null;
+            if (committed == null || committed.isEmpty())
+            {
+                return;
+            }
+
+            injectingIntoNetwork = true;
+            try
+            {
+                MEStorage storage = getMainNode().isActive() ? getNetworkInventory() : null;
+                IActionSource src = IActionSource.ofMachine(MEAmadronProcessStationBlockEntity.this);
+
+                for (var entry : committed.entrySet())
+                {
+                    AEKey key = entry.getKey();
+                    long remaining = entry.getValue();
+                    if (remaining <= 0) continue;
+
+                    if (storage != null)
+                    {
+                        remaining -= storage.insert(key, remaining, Actionable.MODULATE, src);
+                    }
+                    if (remaining > 0 && !isRemoved())
+                    {
+                        remaining -= outputInv.insert(key, remaining, Actionable.MODULATE, src);
+                    }
+                    if (remaining > 0 && key instanceof AEItemKey itemKey && level != null && !level.isClientSide())
+                    {
+                        int drop = Ints.saturatedCast(remaining);
+                        Block.popResource(level, worldPosition, itemKey.toStack(drop));
+                    }
+                }
+            }
+            finally
+            {
+                injectingIntoNetwork = false;
+            }
         }
     }
 }
