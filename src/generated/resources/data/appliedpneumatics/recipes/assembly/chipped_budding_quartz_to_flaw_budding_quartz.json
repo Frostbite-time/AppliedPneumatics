@@ -2,7 +2,7 @@
   "type": "pneumaticcraft:assembly_laser",
   "input": {
     "type": "pneumaticcraft:stacked_item",
-    "count": 1,
+    "count": 2,
     "item": "ae2:chipped_budding_quartz"
   },
   "program": "laser",

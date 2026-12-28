@@ -2,12 +2,12 @@
   "type": "pneumaticcraft:assembly_laser",
   "input": {
     "type": "pneumaticcraft:stacked_item",
-    "count": 16,
+    "count": 8,
     "item": "ae2:fluix_glass_cable"
   },
   "program": "laser",
   "result": {
-    "count": 16,
+    "count": 8,
     "item": "ae2:fluix_smart_cable"
   }
 }

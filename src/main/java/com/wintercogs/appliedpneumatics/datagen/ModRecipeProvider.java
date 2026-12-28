@@ -227,17 +227,17 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                 AssemblyRecipe.AssemblyProgramType.LASER)
                 .build(recipeOutput, AppliedPneumatics.makeId("assembly/smart_cable_to_smart_dense_cable"));
 
-        assembly(StackedIngredient.fromStacks(new ItemStack(AEParts.GLASS_CABLE.item(AEColor.TRANSPARENT), 16)),
-                new ItemStack(AEParts.SMART_CABLE.item(AEColor.TRANSPARENT), 16),
+        assembly(StackedIngredient.fromStacks(new ItemStack(AEParts.GLASS_CABLE.item(AEColor.TRANSPARENT), 8)),
+                new ItemStack(AEParts.SMART_CABLE.item(AEColor.TRANSPARENT), 8),
                 AssemblyRecipe.AssemblyProgramType.LASER)
                 .build(recipeOutput, AppliedPneumatics.makeId("assembly/glass_cable_to_smart_cable"));
 
-        assembly(StackedIngredient.fromStacks(new ItemStack(AEBlocks.DAMAGED_BUDDING_QUARTZ, 1)),
+        assembly(StackedIngredient.fromStacks(new ItemStack(AEBlocks.DAMAGED_BUDDING_QUARTZ, 2)),
                 new ItemStack(AEBlocks.CHIPPED_BUDDING_QUARTZ, 1),
                 AssemblyRecipe.AssemblyProgramType.LASER)
                 .build(recipeOutput, AppliedPneumatics.makeId("assembly/damage_budding_quartz_to_chipped_budding_quartz"));
 
-        assembly(StackedIngredient.fromStacks(new ItemStack(AEBlocks.CHIPPED_BUDDING_QUARTZ, 1)),
+        assembly(StackedIngredient.fromStacks(new ItemStack(AEBlocks.CHIPPED_BUDDING_QUARTZ, 2)),
                 new ItemStack(AEBlocks.FLAWED_BUDDING_QUARTZ, 1),
                 AssemblyRecipe.AssemblyProgramType.LASER)
                 .build(recipeOutput, AppliedPneumatics.makeId("assembly/chipped_budding_quartz_to_flaw_budding_quartz"));
