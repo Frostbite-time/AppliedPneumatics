@@ -1,7 +1,7 @@
 plugins {
     id 'java-library'
     id 'maven-publish'
-    id 'net.neoforged.moddev' version '2.0.107'
+    id 'net.neoforged.moddev' version '2.0.152'
     id 'idea'
 }
 
@@ -43,17 +43,12 @@ base {
     archivesName = "${mod_id}-${minecraft_version}-neoforge"
 }
 
-// Mojang ships Java 21 to end users in 1.21.1, so mods should target Java 21.
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+// Mojang ships Java 25 to end users in 26.1, so mods should target Java 25.
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
 neoForge {
     // Specify the version of NeoForge to use.
     version = project.neo_version
-
-    parchment {
-        mappingsVersion = project.parchment_mappings_version
-        minecraftVersion = project.parchment_minecraft_version
-    }
 
     // This line is optional. Access Transformers are automatically detected
     // accessTransformers = project.files('src/main/resources/META-INF/accesstransformer.cfg')
@@ -83,7 +78,7 @@ neoForge {
         }
 
         data {
-            data()
+            clientData()
 
             // example of overriding the workingDirectory set in configureEach above, uncomment if you want to use it
             // gameDirectory = project.file('run-data')
@@ -131,16 +126,17 @@ configurations {
 
 dependencies {
     // JEI仅运行，方便看配方
-    localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:19.76.1.484"
-    // AE依赖
-    implementation "org.appliedenergistics:appliedenergistics2:${ae2_version}"
-    // 气动工艺
-    implementation "me.desht.pneumaticcraft:pneumaticcraft-repressurized:8.2.24+mc1.21.1"
-    // MEGA存储元件
-    implementation "curse.maven:mega-cells-622112:7952621"
+    localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:29.54.0.123"
+    // AE依赖 (26.1.16-beta 暂未同步至 Maven Central，先走 CurseMaven + 官方 GuideME；同步后可切回 org.appliedenergistics:appliedenergistics2:${ae2_version})
+    implementation "curse.maven:applied-energistics-2-223794:10466986"
+    implementation "org.appliedenergistics:guideme:26.1.17-beta"
+    // 气动工艺 (26.1.2.1 正式版暂未同步至 ModMaven，先走 CurseMaven)
+    implementation "curse.maven:pneumaticcraft-repressurized-281849:10662538"
+    // TODO: 等待 MEGA Cells 发布 26.1.2 版本后取消注释并恢复 ModRecipeProvider 中的 MEGA 配方生成
+    // implementation "curse.maven:mega-cells-622112:<FILE_ID>"
     // EAE联动 & Glodium
-    implementation "curse.maven:ex-pattern-provider-892005:9884657"
-    implementation "io.github.glodblock:Glodium:1.21-2.2-neoforge"
+    implementation "curse.maven:ex-pattern-provider-892005:10325403"
+    implementation "io.github.glodblock:Glodium:26.1-1.2-neoforge"
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.

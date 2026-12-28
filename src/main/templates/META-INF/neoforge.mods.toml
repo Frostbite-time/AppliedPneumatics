@@ -53,8 +53,8 @@ description='''${mod_description}'''
 
 # The [[accessTransformers]] block allows you to declare where your AT file is.
 # If this block is omitted, a fallback attempt will be made to load an AT from META-INF/accesstransformer.cfg
-#[[accessTransformers]]
-#file="META-INF/accesstransformer.cfg"
+[[accessTransformers]]
+file="META-INF/accesstransformer.cfg"
 
 # The coremods config file path is not configurable and is always loaded from META-INF/coremods.json
 
@@ -77,14 +77,14 @@ description='''${mod_description}'''
 [[dependencies.${mod_id}]]
     modId="ae2"
     type="required"
-    versionRange="[19.2.8,)"
+    versionRange="[26.1.10-beta,)"
     ordering="AFTER"
     side="BOTH"
 # PneumaticCraft（气动工艺）
 [[dependencies.${mod_id}]]
     modId="pneumaticcraft"
     type="required"
-    versionRange="[8.2.0,)"
+    versionRange="[26.1.2.1,)"
     ordering="AFTER"
     side="BOTH"
     [dependencies.${mod_id}.mc-publish]
