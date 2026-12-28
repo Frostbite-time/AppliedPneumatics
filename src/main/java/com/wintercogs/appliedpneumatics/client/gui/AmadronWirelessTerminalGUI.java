@@ -2,13 +2,13 @@ package com.wintercogs.appliedpneumatics.client.gui;
 
 import appeng.api.config.Settings;
 import appeng.api.config.TerminalStyle;
-import appeng.util.Icon;
 import appeng.client.gui.implementations.UpgradeableScreen;
 import appeng.client.gui.style.StyleManager;
 import appeng.client.gui.widgets.AETextField;
 import appeng.client.gui.widgets.IconButton;
 import appeng.client.gui.widgets.Scrollbar;
 import appeng.client.gui.widgets.SettingToggleButton;
+import appeng.util.Icon;
 import com.wintercogs.appliedpneumatics.AppliedPneumatics;
 import com.wintercogs.appliedpneumatics.client.gui.widgets.AE2TinyButton;
 import com.wintercogs.appliedpneumatics.client.gui.widgets.AmadronOfferPanel;

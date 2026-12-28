@@ -23,6 +23,7 @@ public class AirKeyRenderHandler implements AEKeyRenderer<AirKey, AirKeyRenderHa
     public static final class RenderState
     {
     }
+
     /**
      * PNC 空气粒子整图 32×32
      */
