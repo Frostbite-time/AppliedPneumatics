@@ -8,9 +8,9 @@
   "appliedpneumatics.group.portable_cell_upgrade": "Переносные воздушные ячейки",
 
   "creativetab.appliedpneumatics.items": "Applied Pneumatics",
+
   "item.appliedpneumatics.air_cell_shell": "МЭ корпус для воздушной ячейки",
   "item.appliedpneumatics.mega_air_cell_shell": "МЭ МЕГА корпус для воздушной ячейки",
-
   "item.appliedpneumatics.air_cell_1k": "1К МЭ воздушная ячейка хранения",
   "item.appliedpneumatics.air_cell_4k": "4К МЭ воздушная ячейка хранения",
   "item.appliedpneumatics.air_cell_16k": "16К МЭ воздушная ячейка хранения",
@@ -21,7 +21,6 @@
   "item.appliedpneumatics.air_cell_16m": "16М МЭ МЕГА воздушная ячейка хранения",
   "item.appliedpneumatics.air_cell_64m": "64М МЭ МЕГА воздушная ячейка хранения",
   "item.appliedpneumatics.air_cell_256m": "256М МЭ МЕГА воздушная ячейка хранения",
-
   "item.appliedpneumatics.portable_air_cell_1k": "1К Переносная воздушная ячейка",
   "item.appliedpneumatics.portable_air_cell_4k": "4К Переносная воздушная ячейка",
   "item.appliedpneumatics.portable_air_cell_16k": "16К Переносная воздушная ячейка",
@@ -32,7 +31,6 @@
   "item.appliedpneumatics.portable_air_cell_16m": "16М Переносная воздушная ячейка",
   "item.appliedpneumatics.portable_air_cell_64m": "64М Переносная воздушная ячейка",
   "item.appliedpneumatics.portable_air_cell_256m": "256М Переносная воздушная ячейка",
-
   "item.appliedpneumatics.air_p2p_tunel": "Воздушный P2P тоннель",
   "item.appliedpneumatics.heat_p2p_tunel": "Температурный P2P тоннель",
   "item.appliedpneumatics.volume_card": "Карта объёма",
@@ -82,7 +80,7 @@
   "amadron.appliedpneumatics.order_success": "Запрос отправлен: всего %s",
   "amadron.appliedpneumatics.process_fail": "Запрос %s → %s не удался. Ресурсы возвращены. Ошибок: %s",
   "amadron.appliedpneumatics.process_fail.offer_invalid": "Предложение %s больше не действует. Ресурсы возвращены. Неудавшихся заказов: %s",
-  "amadron.appliedpneumatics.process_fail.block_break": "МЭ станция «Амадрон» в точке %s разрушена: запросы отменены, ресурсы возвращены в МЭ-сеть.",
+  "amadron.appliedpneumatics.process_fail.block_break": "МЭ станция «Амадрон» в точке %s разрушена: запросы отменены, ресурсы возвращены в МЭ-сеть или выброшены.",
   "amadron.appliedpneumatics.process_fail.order_cancel": "В точке %s все запросы были отменены вручную: ресурсы возвращены в МЭ-сеть или выброшены.",
   "tooltip.appliedpneumatics.amadron_trade.supplier": "Поставщик:",
   "tooltip.appliedpneumatics.amadron_trade.output": "Продаёт:",
