@@ -9,12 +9,15 @@ import me.desht.pneumaticcraft.common.recipes.amadron.AmadronPlayerOffer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.Style;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.NotNull;
@@ -27,8 +30,8 @@ import java.util.Optional;
 
 public class AmadronOfferPanel extends AbstractWidget
 {
-    private static final ResourceLocation BG =
-            ResourceLocation.fromNamespaceAndPath(AppliedPneumatics.MODID, "textures/gui/amadron_wireless_terminal.png");
+    private static final Identifier BG =
+            Identifier.fromNamespaceAndPath(AppliedPneumatics.MODID, "textures/gui/amadron_wireless_terminal.png");
 
     private static final Bounds staticOfferUVBounds = new Bounds(95, 282, 8, 11);
     private static final Bounds villagerOfferUVBounds = new Bounds(83, 282, 8, 11);
@@ -55,7 +58,7 @@ public class AmadronOfferPanel extends AbstractWidget
     }
 
     // 配方主键 & 缓存的显示数据
-    private final ResourceLocation offerId;
+    private final Identifier offerId;
 
     private final Component supplierName;
     private final OfferType offerType;
@@ -75,7 +78,7 @@ public class AmadronOfferPanel extends AbstractWidget
     private final boolean valid;
 
     // 仅允许通过工厂创建
-    private AmadronOfferPanel(int x, int y, ResourceLocation offerId, @Nullable AmadronOffer offer, @Nullable onPress onClicked)
+    private AmadronOfferPanel(int x, int y, Identifier offerId, @Nullable AmadronOffer offer, @Nullable onPress onClicked)
     {
         super(x, y, PANEL_W, PANEL_H, Component.translatable("appliedpneumatics.gui.widget.amadron_offer_panel"));
         this.offerId = offerId;
@@ -104,7 +107,7 @@ public class AmadronOfferPanel extends AbstractWidget
     /**
      * 工厂：用配方 id 构造面板（客户端侧）
      */
-    public static AmadronOfferPanel fromOfferId(int x, int y, ResourceLocation id, onPress runnable)
+    public static AmadronOfferPanel fromOfferId(int x, int y, Identifier id, onPress runnable)
     {
         var offer = AmadronOfferHelper.getActiveOffer(id);
         return new AmadronOfferPanel(x, y, id, offer, runnable);
@@ -117,7 +120,7 @@ public class AmadronOfferPanel extends AbstractWidget
         return wantedStock;
     }
 
-    public ResourceLocation getOfferId()
+    public Identifier getOfferId()
     {
         return offerId;
     }
@@ -144,9 +147,10 @@ public class AmadronOfferPanel extends AbstractWidget
 
     // 由于AE已经覆写点击事件，需要自己放到外界判断
     // （耦合度有点高，不过还能接受）
-    public void onClicked(double mouseX, double mouseY, int button, boolean isShiftKeyDown)
+    public void onClicked(MouseButtonEvent event, boolean isDoubleClick, boolean isShiftKeyDown)
     {
-        super.onClick(mouseX, mouseY, button);
+        super.onClick(event, isDoubleClick);
+        int button = event.button();
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT || button == GLFW.GLFW_MOUSE_BUTTON_RIGHT)
         {
             if (isShiftKeyDown)
@@ -179,17 +183,17 @@ public class AmadronOfferPanel extends AbstractWidget
 
     // ---------- 渲染 ----------
     @Override
-    protected void renderWidget(@NotNull GuiGraphics gui, int mouseX, int mouseY, float pt)
+    protected void extractWidgetRenderState(@NotNull GuiGraphicsExtractor gui, int mouseX, int mouseY, float pt)
     {
         // 背景
         if (isMouseOver(mouseX, mouseY))
-            gui.blit(BG, getX(), getY(), 1, 294, PANEL_W, PANEL_H, 512, 512);
+            gui.blit(RenderPipelines.GUI_TEXTURED, BG, getX(), getY(), 1, 294, PANEL_W, PANEL_H, 512, 512);
         else
-            gui.blit(BG, getX(), getY(), 1, 271, PANEL_W, PANEL_H, 512, 512);
+            gui.blit(RenderPipelines.GUI_TEXTURED, BG, getX(), getY(), 1, 271, PANEL_W, PANEL_H, 512, 512);
 
         if (!valid)
         {
-            gui.drawString(Minecraft.getInstance().font, "…", getX() + 4, getY() + 7, 0x777777);
+            gui.text(Minecraft.getInstance().font, "…", getX() + 4, getY() + 7, 0xFF777777);
             return;
         }
 
@@ -225,18 +229,18 @@ public class AmadronOfferPanel extends AbstractWidget
         }
         if (typeU != -1 && typeV != -1 && typeW != -1 && typeH != -1 && !offerType.isPlayer)
         {
-            gui.blit(BG, getX() + 35, getY() + 9, 300, typeU, typeV, typeW, typeH, 512, 512);
+            gui.blit(RenderPipelines.GUI_TEXTURED, BG, getX() + 35, getY() + 9, typeU, typeV, typeW, typeH, 512, 512);
         }
         else if (typeU != -1 && typeV != -1 && typeW != -1 && typeH != -1)
         {
-            gui.blit(BG, getX() + 35, getY() + 10, 300, typeU, typeV, typeW, typeH, 512, 512);
+            gui.blit(RenderPipelines.GUI_TEXTURED, BG, getX() + 35, getY() + 10, typeU, typeV, typeW, typeH, 512, 512);
         }
 
         // 绘制可交易数量
         var pose = gui.pose();
-        pose.pushPose();
-        pose.translate(x0, y0, TEXT_Z);
-        pose.scale(0.5f, 0.5f, 1.0f);
+        pose.pushMatrix();
+        pose.translate(x0, y0);
+        pose.scale(0.5f, 0.5f);
 
         String wantedText = "";
         String maxStockText = "";
@@ -251,17 +255,17 @@ public class AmadronOfferPanel extends AbstractWidget
 
         String renderText = !maxStockText.isEmpty() ? String.valueOf(wantedStock) + " / " + maxStockText : wantedText;
 
-        gui.drawCenteredString(font, renderText, 77, 5, 0xFFFFFF);
-        pose.popPose();
+        gui.centeredText(font, renderText, 77, 5, 0xFFFFFFFF);
+        pose.popMatrix();
     }
 
-    private static void drawAmadronTradeResource(GuiGraphics gui, AmadronTradeResource resource, Font font, int x, int y)
+    private static void drawAmadronTradeResource(GuiGraphicsExtractor gui, AmadronTradeResource resource, Font font, int x, int y)
     {
         ItemStack mayItem = resource.getItem();
         FluidStack mayFluid = resource.getFluid();
         if (!mayItem.isEmpty())
         {
-            gui.renderItem(mayItem, x, y);
+            gui.item(mayItem, x, y);
             drawCountBottomRight(gui, font, String.valueOf(mayItem.getCount()), x, y);
         }
         else if (!mayFluid.isEmpty())
@@ -275,25 +279,24 @@ public class AmadronOfferPanel extends AbstractWidget
     /**
      * 在指定 16×16 图标区域的右下角绘制缩放文字，并抬高 Z，保证文字压住图标/流体
      */
-    private static void drawCountBottomRight(GuiGraphics g, Font font, String text, int iconX, int iconY)
+    private static void drawCountBottomRight(GuiGraphicsExtractor g, Font font, String text, int iconX, int iconY)
     {
         float s = TEXT_SCALE;
 
         var pose = g.pose();
-        pose.pushPose();
-        pose.translate(0, 0, TEXT_Z);
-        pose.scale(s, s, s);
+        pose.pushMatrix();
+        pose.scale(s, s);
 
         int w = font.width(text);
         final int X = (int) ((iconX + -1 + 16.0f + 2.0f - w * s) / s);
         final int Y = (int) ((iconY + -1 + 16.0f - 5.0f * s) / s);
 
-        g.drawString(font, text, X, Y, 0xFFFFFF);
-        pose.popPose();
+        g.text(font, text, X, Y, 0xFFFFFFFF);
+        pose.popMatrix();
     }
 
     // 由外部UI自行调用
-    public void renderStackTooltip(GuiGraphics gui, int mouseX, int mouseY, int offsetX, int offsetY)
+    public void renderStackTooltip(GuiGraphicsExtractor gui, int mouseX, int mouseY, int offsetX, int offsetY)
     {
         if (!valid || !isMouseOverForTooltip(mouseX, mouseY)) return;
 
@@ -338,11 +341,11 @@ public class AmadronOfferPanel extends AbstractWidget
             Component smallGray = Component.literal("OfferID: " + offerId)
                     .withStyle(Style.EMPTY
                             .withColor(ChatFormatting.DARK_GRAY)
-                            .withFont(ResourceLocation.fromNamespaceAndPath("minecraft", "uniform"))); // 小号字体
+                            .withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath("minecraft", "uniform")))); // 小号字体
             tooltips.add(smallGray);
         }
 
-        gui.renderTooltip(font, tooltips, Optional.empty(), mouseX - offsetX, mouseY - offsetY);
+        gui.setTooltipForNextFrame(font, tooltips, Optional.empty(), mouseX, mouseY);
     }
 
     /**
@@ -362,13 +365,13 @@ public class AmadronOfferPanel extends AbstractWidget
         R apply(A a, B b, C c);
     }
 
-    private static void drawAmadronTradeResourceTooltip(GuiGraphics gui, AmadronTradeResource resource, int mouseX, int mouseY)
+    private static void drawAmadronTradeResourceTooltip(GuiGraphicsExtractor gui, AmadronTradeResource resource, int mouseX, int mouseY)
     {
         ItemStack mayItem = resource.getItem();
         FluidStack mayFluid = resource.getFluid();
         if (!mayItem.isEmpty())
         {
-            gui.renderTooltip(Minecraft.getInstance().font, mayItem, mouseX, mouseY);
+            gui.setTooltipForNextFrame(Minecraft.getInstance().font, mayItem, mouseX, mouseY);
         }
         else if (!mayFluid.isEmpty())
         {
@@ -376,7 +379,7 @@ public class AmadronOfferPanel extends AbstractWidget
             var lines = new ArrayList<Component>(2);
             lines.add(mayFluid.getHoverName());
             lines.add(Component.literal(mayFluid.getAmount() + " mB").withStyle(net.minecraft.ChatFormatting.GRAY));
-            gui.renderTooltip(font, lines, Optional.empty(), mouseX, mouseY);
+            gui.setTooltipForNextFrame(font, lines, Optional.empty(), mouseX, mouseY);
         }
     }
 

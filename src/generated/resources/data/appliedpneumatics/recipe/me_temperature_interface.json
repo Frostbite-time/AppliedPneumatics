@@ -2,21 +2,11 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "A": {
-      "item": "pneumaticcraft:compressed_iron_block"
-    },
-    "B": {
-      "item": "pneumaticcraft:vortex_tube"
-    },
-    "C": {
-      "item": "pneumaticcraft:advanced_air_compressor"
-    },
-    "D": {
-      "item": "ae2:annihilation_core"
-    },
-    "E": {
-      "item": "ae2:formation_core"
-    }
+    "A": "pneumaticcraft:compressed_iron_block",
+    "B": "pneumaticcraft:vortex_tube",
+    "C": "pneumaticcraft:advanced_air_compressor",
+    "D": "ae2:annihilation_core",
+    "E": "ae2:formation_core"
   },
   "pattern": [
     "ABA",
@@ -24,7 +14,6 @@
     "ABA"
   ],
   "result": {
-    "count": 1,
     "id": "appliedpneumatics:me_temperature_interface"
   }
 }

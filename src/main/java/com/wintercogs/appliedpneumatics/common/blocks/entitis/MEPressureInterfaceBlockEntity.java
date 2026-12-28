@@ -30,13 +30,14 @@ import me.desht.pneumaticcraft.common.pressure.AirHandlerMachineFactory;
 import me.desht.pneumaticcraft.common.util.PneumaticCraftUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import org.jetbrains.annotations.Nullable;
@@ -111,9 +112,9 @@ public class MEPressureInterfaceBlockEntity extends AENetworkedBlockEntity imple
                 (be, direction) -> be.airHandler
         );
         event.registerBlockEntity(
-                Capabilities.ItemHandler.BLOCK,
+                Capabilities.Item.BLOCK,
                 APBlockEntities.ME_PRESSURE_INTERFACE_BLOCK_ENTITY.get(),
-                (be, direction) -> be.inventory.toItemHandler()
+                (be, direction) -> be.inventory.toResourceHandler()
         );
     }
 
@@ -194,13 +195,13 @@ public class MEPressureInterfaceBlockEntity extends AENetworkedBlockEntity imple
     }
 
     @Override
-    public void loadTag(CompoundTag tag, HolderLookup.Provider registries)
+    public void loadTag(ValueInput tag)
     {
-        super.loadTag(tag, registries);
-        airHandler.deserializeNBT(tag.getCompound("air_handler"));
-        this.inventory.readFromNBT(tag, "inv", registries);
-        this.expectedPressure = tag.getFloat("expected_pressure");
-        this.upgrades.readFromNBT(tag, "interface_upgrades", registries);
+        super.loadTag(tag);
+        tag.read("air_handler", CompoundTag.CODEC).ifPresent(airHandler::deserializeNBT);
+        this.inventory.readFromNBT(tag, "inv");
+        this.expectedPressure = tag.getFloatOr("expected_pressure", 0f);
+        this.upgrades.readFromNBT(tag, "interface_upgrades");
     }
 
     // load完成之后，且level被注入后
@@ -212,13 +213,16 @@ public class MEPressureInterfaceBlockEntity extends AENetworkedBlockEntity imple
     }
 
     @Override
-    public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries)
+    public void saveAdditional(ValueOutput tag)
     {
-        super.saveAdditional(tag, registries);
-        tag.put("air_handler", airHandler.serializeNBT());
-        this.inventory.writeToNBT(tag, "inv", registries);
+        super.saveAdditional(tag);
+        if (airHandler.serializeNBT() instanceof CompoundTag airTag)
+        {
+            tag.store("air_handler", CompoundTag.CODEC, airTag);
+        }
+        this.inventory.writeToNBT(tag, "inv");
         tag.putFloat("expected_pressure", expectedPressure);
-        this.upgrades.writeToNBT(tag, "interface_upgrades", registries);
+        this.upgrades.writeToNBT(tag, "interface_upgrades");
     }
 
     private void onUpgradesChanged()
@@ -241,7 +245,7 @@ public class MEPressureInterfaceBlockEntity extends AENetworkedBlockEntity imple
     @Override
     public void serverTick()
     {
-        if (level == null || level.isClientSide) return;
+        if (level == null || level.isClientSide()) return;
 
         // 与ME系统进行一次气体交换
         if (getMainNode().isActive())

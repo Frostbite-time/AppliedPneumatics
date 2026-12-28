@@ -2,11 +2,10 @@
   "type": "pneumaticcraft:assembly_laser",
   "input": {
     "count": 1,
-    "item": "minecraft:diamond"
+    "ingredient": "minecraft:diamond"
   },
   "program": "laser",
   "result": {
-    "count": 1,
     "id": "ae2:printed_engineering_processor"
   }
 }

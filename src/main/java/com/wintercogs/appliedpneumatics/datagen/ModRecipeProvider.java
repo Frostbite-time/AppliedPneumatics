@@ -11,7 +11,8 @@ import com.wintercogs.appliedpneumatics.AppliedPneumatics;
 import com.wintercogs.appliedpneumatics.common.init.APBlocks;
 import com.wintercogs.appliedpneumatics.common.init.APItems;
 import com.wintercogs.appliedpneumatics.datagen.builder.CellDisassemblyRecipeBuilder;
-import gripe._90.megacells.definition.MEGAItems;
+// TODO: 等待 MEGA Cells 发布 26.1.2 后取消注释
+// import gripe._90.megacells.definition.MEGAItems;
 import me.desht.pneumaticcraft.api.crafting.AmadronTradeResource;
 import me.desht.pneumaticcraft.api.crafting.recipe.AssemblyRecipe;
 import me.desht.pneumaticcraft.common.registry.ModBlocks;
@@ -22,15 +23,17 @@ import me.desht.pneumaticcraft.datagen.recipe.AssemblyRecipeBuilder;
 import me.desht.pneumaticcraft.datagen.recipe.PressureChamberRecipeBuilder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.recipes.*;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.common.conditions.IConditionBuilder;
 import net.neoforged.neoforge.common.conditions.ModLoadedCondition;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import org.jetbrains.annotations.NotNull;
@@ -39,26 +42,50 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
-public class ModRecipeProvider extends RecipeProvider implements IConditionBuilder
+public class ModRecipeProvider extends RecipeProvider
 {
 
-    public ModRecipeProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries)
+    protected ModRecipeProvider(HolderLookup.Provider registries, RecipeOutput output)
     {
-        super(output, registries);
+        super(registries, output);
+    }
+
+    public static class Runner extends RecipeProvider.Runner
+    {
+        public Runner(PackOutput output, CompletableFuture<HolderLookup.Provider> registries)
+        {
+            super(output, registries);
+        }
+
+        @Override
+        protected @NotNull RecipeProvider createRecipeProvider(HolderLookup.@NotNull Provider registries, @NotNull RecipeOutput output)
+        {
+            return new ModRecipeProvider(registries, output);
+        }
+
+        @Override
+        public @NotNull String getName()
+        {
+            return "AppliedPneumatics Recipes";
+        }
     }
 
     @Override
-    protected void buildRecipes(@NotNull RecipeOutput recipeOutput)
+    protected void buildRecipes()
     {
+        RecipeOutput recipeOutput = this.output;
+
         // 外壳
         pressureChamber(ImmutableList.of(SizedIngredient.of(ModBlocks.PRESSURE_TUBE, 2),
                         SizedIngredient.of(ModBlocks.PRESSURE_CHAMBER_GLASS, 3),
                         SizedIngredient.of(ModItems.COMPRESSED_IRON_INGOT, 2),
                         SizedIngredient.of(ModItems.PRESSURE_GAUGE, 1)),
                 4f,
-                new ItemStack(APItems.AIR_CELL_SHELL.get()))
+                itemTemplate(APItems.AIR_CELL_SHELL))
                 .save(recipeOutput, housingShapedId(APItems.AIR_CELL_SHELL.get()));
 
+        // TODO: 等待 MEGA Cells 发布 26.1.2 后恢复 MEGA 元件外壳配方生成
+        /*
         pressureChamber(ImmutableList.of(SizedIngredient.of(ModBlocks.REINFORCED_PRESSURE_TUBE, 2),
                         SizedIngredient.of(MEGAItems.SKY_STEEL_INGOT, 2),
                         SizedIngredient.of(ModItems.COMPRESSED_IRON_GEAR, 2),
@@ -66,15 +93,16 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                         SizedIngredient.of(ModItems.NETWORK_DATA_STORAGE, 1),
                         SizedIngredient.of(APItems.AIR_CELL_SHELL, 1)),
                 4.95f,
-                new ItemStack(APItems.MEGA_AIR_CELL_SHELL.get()))
+                itemTemplate(APItems.MEGA_AIR_CELL_SHELL))
                 .save(recipeOutput.withConditions(new ModLoadedCondition(AppliedPneumatics.MEGA_CELL_MODID)),
                         housingShapedId(APItems.MEGA_AIR_CELL_SHELL.get()));
+        */
 
         // 所有元件
         buildAllCellRecipe(recipeOutput);
 
         // ME气压接口
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, APBlocks.ME_PRESSURE_INTERFACE_BLOCK)
+        shaped(RecipeCategory.MISC, APBlocks.ME_PRESSURE_INTERFACE_BLOCK)
                 .pattern("ABA")
                 .pattern("CED")
                 .pattern("ABA")
@@ -87,7 +115,7 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                 .save(recipeOutput);
 
         // ME温控接口
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, APBlocks.ME_TEMPERATURE_INTERFACE)
+        shaped(RecipeCategory.MISC, APBlocks.ME_TEMPERATURE_INTERFACE)
                 .pattern("ABA")
                 .pattern("DCE")
                 .pattern("ABA")
@@ -100,7 +128,7 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                 .save(recipeOutput);
 
         // 亚马龙无线终端
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, APItems.AMADRON_WIRELESS_TERMINAL)
+        shaped(RecipeCategory.MISC, APItems.AMADRON_WIRELESS_TERMINAL)
                 .pattern(" A ")
                 .pattern(" B ")
                 .pattern(" C ")
@@ -111,7 +139,7 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                 .save(recipeOutput);
 
         // 亚马龙处理站
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, APBlocks.ME_AMADRON_PROCESS_STATION)
+        shaped(RecipeCategory.MISC, APBlocks.ME_AMADRON_PROCESS_STATION)
                 .pattern("EAE")
                 .pattern("CBC")
                 .pattern("EDE")
@@ -124,7 +152,7 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                 .save(recipeOutput);
 
         // 扩展亚马龙处理站
-        CrystalAssemblerRecipeBuilder.assemble(APBlocks.ME_AMADRON_EXTENDED_PROCESS_STATION)
+        CrystalAssemblerRecipeBuilder.assemble(APBlocks.ME_AMADRON_EXTENDED_PROCESS_STATION, this.items, this.registries.lookupOrThrow(Registries.FLUID))
                 .input(APBlocks.ME_AMADRON_PROCESS_STATION)
                 .input(AEItems.CAPACITY_CARD, 3)
                 .input(Items.CRAFTING_TABLE, 3)
@@ -134,35 +162,35 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                         AppliedPneumatics.makeId("assembler/me_amadron_extened_process_station"));
 
         // 亚马龙处理站升级
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, APItems.AMADRON_PROCESS_UPGRADE)
+        shapeless(RecipeCategory.MISC, APItems.AMADRON_PROCESS_UPGRADE)
                 .requires(APBlocks.ME_AMADRON_EXTENDED_PROCESS_STATION)
                 .requires(Tags.Items.INGOTS)
                 .unlockedBy("unlock_amadron_process_upgrade", has(APBlocks.ME_AMADRON_EXTENDED_PROCESS_STATION))
-                .save(recipeOutput.withConditions(modLoaded(AppliedPneumatics.EAE_MODID)));
+                .save(recipeOutput.withConditions(new ModLoadedCondition(AppliedPneumatics.EAE_MODID)));
 
         // 安全卡
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, APItems.SECURITY_CARD)
+        shapeless(RecipeCategory.MISC, APItems.SECURITY_CARD)
                 .requires(AEItems.ADVANCED_CARD)
                 .requires(ModUpgrades.SECURITY.get().getItem())
                 .unlockedBy("unlock_security_card", has(AEItems.ADVANCED_CARD))
                 .save(recipeOutput);
 
         // 容积卡
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, APItems.VOLUME_CARD)
+        shapeless(RecipeCategory.MISC, APItems.VOLUME_CARD)
                 .requires(AEItems.ADVANCED_CARD)
                 .requires(ModUpgrades.VOLUME.get().getItem())
                 .unlockedBy("unlock_volume_card", has(AEItems.ADVANCED_CARD))
                 .save(recipeOutput);
 
         // 充气卡
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, APItems.CHARGING_CARD)
+        shapeless(RecipeCategory.MISC, APItems.CHARGING_CARD)
                 .requires(AEItems.ADVANCED_CARD)
                 .requires(ModUpgrades.CHARGING.get().getItem())
                 .unlockedBy("unlock_charge_card", has(AEItems.ADVANCED_CARD))
                 .save(recipeOutput);
 
         // 真空卡
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, APItems.VACUUM_CARD)
+        shaped(RecipeCategory.MISC, APItems.VACUUM_CARD)
                 .pattern("ABA")
                 .pattern("BCB")
                 .pattern("ABA")
@@ -175,158 +203,152 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
         // 联动配方------------------------------------------------------------------------------------------------------
 
         // 绿宝石到物品
-        amadronStatic(AmadronTradeResource.of(new ItemStack(Items.EMERALD, 8)),
-                AmadronTradeResource.of(new ItemStack(AEItems.CERTUS_QUARTZ_CRYSTAL, 8)))
-                .save(recipeOutput, AppliedPneumatics.makeId("amadron/emerald_to_certus_quartz_crystal"));
+        amadronStatic(AmadronTradeResource.of(itemTemplate(Items.EMERALD, 8)),
+                AmadronTradeResource.of(itemTemplate(AEItems.CERTUS_QUARTZ_CRYSTAL, 8)))
+                .save(recipeOutput, recipeKey("amadron/emerald_to_certus_quartz_crystal"));
 
-        amadronStatic(AmadronTradeResource.of(new ItemStack(Items.EMERALD, 8)),
-                AmadronTradeResource.of(new ItemStack(AEItems.FLUIX_CRYSTAL, 4)))
-                .save(recipeOutput, AppliedPneumatics.makeId("amadron/emerald_to_fluix_crystal"));
+        amadronStatic(AmadronTradeResource.of(itemTemplate(Items.EMERALD, 8)),
+                AmadronTradeResource.of(itemTemplate(AEItems.FLUIX_CRYSTAL, 4)))
+                .save(recipeOutput, recipeKey("amadron/emerald_to_fluix_crystal"));
 
-        amadronStatic(AmadronTradeResource.of(new ItemStack(Items.EMERALD, 10)),
-                AmadronTradeResource.of(new ItemStack(AEBlocks.SKY_STONE_BLOCK, 16)))
-                .save(recipeOutput, AppliedPneumatics.makeId("amadron/emerald_to_sky_stone_block"));
+        amadronStatic(AmadronTradeResource.of(itemTemplate(Items.EMERALD, 10)),
+                AmadronTradeResource.of(itemTemplate(AEBlocks.SKY_STONE_BLOCK, 16)))
+                .save(recipeOutput, recipeKey("amadron/emerald_to_sky_stone_block"));
 
-        amadronStatic(AmadronTradeResource.of(new ItemStack(Items.EMERALD, 32)),
-                AmadronTradeResource.of(new ItemStack(AEItems.ITEM_CELL_HOUSING)))
-                .save(recipeOutput, AppliedPneumatics.makeId("amadron/emerald_to_item_cell_housing"));
+        amadronStatic(AmadronTradeResource.of(itemTemplate(Items.EMERALD, 32)),
+                AmadronTradeResource.of(itemTemplate(AEItems.ITEM_CELL_HOUSING)))
+                .save(recipeOutput, recipeKey("amadron/emerald_to_item_cell_housing"));
 
-        amadronStatic(AmadronTradeResource.of(new ItemStack(Items.EMERALD, 32)),
-                AmadronTradeResource.of(new ItemStack(AEItems.FLUID_CELL_HOUSING)))
-                .save(recipeOutput, AppliedPneumatics.makeId("amadron/emerald_to_fluid_cell_housing"));
+        amadronStatic(AmadronTradeResource.of(itemTemplate(Items.EMERALD, 32)),
+                AmadronTradeResource.of(itemTemplate(AEItems.FLUID_CELL_HOUSING)))
+                .save(recipeOutput, recipeKey("amadron/emerald_to_fluid_cell_housing"));
 
-        amadronStatic(AmadronTradeResource.of(new ItemStack(Items.EMERALD, 32)),
-                AmadronTradeResource.of(new ItemStack(APItems.AIR_CELL_SHELL.get())))
-                .save(recipeOutput, AppliedPneumatics.makeId("amadron/emerald_to_air_cell_shell"));
+        amadronStatic(AmadronTradeResource.of(itemTemplate(Items.EMERALD, 32)),
+                AmadronTradeResource.of(itemTemplate(APItems.AIR_CELL_SHELL)))
+                .save(recipeOutput, recipeKey("amadron/emerald_to_air_cell_shell"));
 
-        amadronStatic(AmadronTradeResource.of(new ItemStack(Items.EMERALD, 24)),
-                AmadronTradeResource.of(new ItemStack(AEItems.BLANK_PATTERN)))
-                .save(recipeOutput, AppliedPneumatics.makeId("amadron/emerald_to_blank_pattern"));
+        amadronStatic(AmadronTradeResource.of(itemTemplate(Items.EMERALD, 24)),
+                AmadronTradeResource.of(itemTemplate(AEItems.BLANK_PATTERN)))
+                .save(recipeOutput, recipeKey("amadron/emerald_to_blank_pattern"));
 
         // 物品到绿宝石
-        amadronStatic(AmadronTradeResource.of(new ItemStack(AEItems.CERTUS_QUARTZ_CRYSTAL, 16)),
-                AmadronTradeResource.of(new ItemStack(Items.EMERALD, 8)))
-                .save(recipeOutput, AppliedPneumatics.makeId("amadron/certus_quartz_crystal_to_emerald"));
+        amadronStatic(AmadronTradeResource.of(itemTemplate(AEItems.CERTUS_QUARTZ_CRYSTAL, 16)),
+                AmadronTradeResource.of(itemTemplate(Items.EMERALD, 8)))
+                .save(recipeOutput, recipeKey("amadron/certus_quartz_crystal_to_emerald"));
 
-        amadronStatic(AmadronTradeResource.of(new ItemStack(AEItems.FLUIX_CRYSTAL, 16)),
-                AmadronTradeResource.of(new ItemStack(Items.EMERALD, 4)))
-                .save(recipeOutput, AppliedPneumatics.makeId("amadron/fluix_crystal_to_emerald"));
+        amadronStatic(AmadronTradeResource.of(itemTemplate(AEItems.FLUIX_CRYSTAL, 16)),
+                AmadronTradeResource.of(itemTemplate(Items.EMERALD, 4)))
+                .save(recipeOutput, recipeKey("amadron/fluix_crystal_to_emerald"));
 
-        amadronStatic(AmadronTradeResource.of(new ItemStack(AEBlocks.SKY_STONE_BLOCK, 32)),
-                AmadronTradeResource.of(new ItemStack(Items.EMERALD, 10)))
-                .save(recipeOutput, AppliedPneumatics.makeId("amadron/sky_stone_block_to_emerald"));
+        amadronStatic(AmadronTradeResource.of(itemTemplate(AEBlocks.SKY_STONE_BLOCK, 32)),
+                AmadronTradeResource.of(itemTemplate(Items.EMERALD, 10)))
+                .save(recipeOutput, recipeKey("amadron/sky_stone_block_to_emerald"));
 
-        amadronStatic(AmadronTradeResource.of(new ItemStack(AEItems.SINGULARITY, 1)),
-                AmadronTradeResource.of(new ItemStack(Items.EMERALD, 99)))
-                .save(recipeOutput, AppliedPneumatics.makeId("amadron/singularity_to_emerald"));
+        amadronStatic(AmadronTradeResource.of(itemTemplate(AEItems.SINGULARITY, 1)),
+                AmadronTradeResource.of(itemTemplate(Items.EMERALD, 99)))
+                .save(recipeOutput, recipeKey("amadron/singularity_to_emerald"));
 
         // 装配室联动配方
         assembly(SizedIngredient.of(AEParts.SMART_CABLE.item(AEColor.TRANSPARENT), 16),
-                new ItemStack(AEParts.SMART_DENSE_CABLE.item(AEColor.TRANSPARENT), 8),
+                itemTemplate(AEParts.SMART_DENSE_CABLE.item(AEColor.TRANSPARENT), 8),
                 AssemblyRecipe.AssemblyProgramType.LASER)
-                .save(recipeOutput, AppliedPneumatics.makeId("assembly/smart_cable_to_smart_dense_cable"));
+                .save(recipeOutput, recipeKey("assembly/smart_cable_to_smart_dense_cable"));
 
         assembly(SizedIngredient.of(AEParts.GLASS_CABLE.item(AEColor.TRANSPARENT), 8),
-                new ItemStack(AEParts.SMART_CABLE.item(AEColor.TRANSPARENT), 8),
+                itemTemplate(AEParts.SMART_CABLE.item(AEColor.TRANSPARENT), 8),
                 AssemblyRecipe.AssemblyProgramType.LASER)
-                .save(recipeOutput, AppliedPneumatics.makeId("assembly/glass_cable_to_smart_cable"));
+                .save(recipeOutput, recipeKey("assembly/glass_cable_to_smart_cable"));
 
         assembly(SizedIngredient.of(AEBlocks.DAMAGED_BUDDING_QUARTZ, 2),
-                new ItemStack(AEBlocks.CHIPPED_BUDDING_QUARTZ, 1),
+                itemTemplate(AEBlocks.CHIPPED_BUDDING_QUARTZ, 1),
                 AssemblyRecipe.AssemblyProgramType.LASER)
-                .save(recipeOutput, AppliedPneumatics.makeId("assembly/damage_budding_quartz_to_chipped_budding_quartz"));
+                .save(recipeOutput, recipeKey("assembly/damage_budding_quartz_to_chipped_budding_quartz"));
 
         assembly(SizedIngredient.of(AEBlocks.CHIPPED_BUDDING_QUARTZ, 2),
-                new ItemStack(AEBlocks.FLAWED_BUDDING_QUARTZ, 1),
+                itemTemplate(AEBlocks.FLAWED_BUDDING_QUARTZ, 1),
                 AssemblyRecipe.AssemblyProgramType.LASER)
-                .save(recipeOutput, AppliedPneumatics.makeId("assembly/chipped_budding_quartz_to_flaw_budding_quartz"));
+                .save(recipeOutput, recipeKey("assembly/chipped_budding_quartz_to_flaw_budding_quartz"));
 
         assembly(SizedIngredient.of(AEBlocks.FLAWED_BUDDING_QUARTZ, 64),
-                new ItemStack(AEBlocks.FLAWLESS_BUDDING_QUARTZ, 1),
+                itemTemplate(AEBlocks.FLAWLESS_BUDDING_QUARTZ, 1),
                 AssemblyRecipe.AssemblyProgramType.LASER)
-                .save(recipeOutput, AppliedPneumatics.makeId("assembly/flaw_budding_quartz_to_flawless_budding_quartz"));
+                .save(recipeOutput, recipeKey("assembly/flaw_budding_quartz_to_flawless_budding_quartz"));
 
         assembly(SizedIngredient.of(AEBlocks.ENERGY_CELL, 8),
-                new ItemStack(AEBlocks.DENSE_ENERGY_CELL, 1),
+                itemTemplate(AEBlocks.DENSE_ENERGY_CELL, 1),
                 AssemblyRecipe.AssemblyProgramType.DRILL)
-                .save(recipeOutput, AppliedPneumatics.makeId("assembly/energy_cell_to_dense_energy_cell"));
+                .save(recipeOutput, recipeKey("assembly/energy_cell_to_dense_energy_cell"));
 
         assembly(SizedIngredient.of(AEBlocks.NOT_SO_MYSTERIOUS_CUBE, 1),
-                new ItemStack(AEBlocks.MYSTERIOUS_CUBE, 1),
+                itemTemplate(AEBlocks.MYSTERIOUS_CUBE, 1),
                 AssemblyRecipe.AssemblyProgramType.LASER)
-                .save(recipeOutput, AppliedPneumatics.makeId("assembly/not_so_mysterious_cube_to_mysterious_cube"));
+                .save(recipeOutput, recipeKey("assembly/not_so_mysterious_cube_to_mysterious_cube"));
 
         assembly(SizedIngredient.of(Blocks.TNT, 1),
-                new ItemStack(AEBlocks.TINY_TNT, 8),
+                itemTemplate(AEBlocks.TINY_TNT, 8),
                 AssemblyRecipe.AssemblyProgramType.LASER)
-                .save(recipeOutput, AppliedPneumatics.makeId("assembly/tnt_to_tiny_tnt"));
+                .save(recipeOutput, recipeKey("assembly/tnt_to_tiny_tnt"));
 
         assembly(SizedIngredient.of(AEItems.MATTER_BALL, 64),
-                new ItemStack(AEItems.SINGULARITY, 1),
+                itemTemplate(AEItems.SINGULARITY, 1),
                 AssemblyRecipe.AssemblyProgramType.LASER)
-                .save(recipeOutput, AppliedPneumatics.makeId("assembly/matter_ball_to_singularity"));
+                .save(recipeOutput, recipeKey("assembly/matter_ball_to_singularity"));
 
         assembly(SizedIngredient.of(AEItems.CERTUS_QUARTZ_CRYSTAL, 1),
-                new ItemStack(AEItems.CALCULATION_PROCESSOR_PRINT, 1),
+                itemTemplate(AEItems.CALCULATION_PROCESSOR_PRINT, 1),
                 AssemblyRecipe.AssemblyProgramType.LASER)
-                .save(recipeOutput, AppliedPneumatics.makeId("assembly/certus_quartz_crystal_to_calculation_processor_print"));
+                .save(recipeOutput, recipeKey("assembly/certus_quartz_crystal_to_calculation_processor_print"));
 
         assembly(SizedIngredient.of(Items.DIAMOND, 1),
-                new ItemStack(AEItems.ENGINEERING_PROCESSOR_PRINT, 1),
+                itemTemplate(AEItems.ENGINEERING_PROCESSOR_PRINT, 1),
                 AssemblyRecipe.AssemblyProgramType.LASER)
-                .save(recipeOutput, AppliedPneumatics.makeId("assembly/diamond_to_engineering_processor_print"));
+                .save(recipeOutput, recipeKey("assembly/diamond_to_engineering_processor_print"));
 
         assembly(SizedIngredient.of(Items.GOLD_INGOT, 1),
-                new ItemStack(AEItems.LOGIC_PROCESSOR_PRINT, 1),
+                itemTemplate(AEItems.LOGIC_PROCESSOR_PRINT, 1),
                 AssemblyRecipe.AssemblyProgramType.LASER)
-                .save(recipeOutput, AppliedPneumatics.makeId("assembly/gold_ingot_to_logic_processor_print"));
+                .save(recipeOutput, recipeKey("assembly/gold_ingot_to_logic_processor_print"));
 
         assembly(SizedIngredient.of(AEItems.SILICON, 1),
-                new ItemStack(AEItems.SILICON_PRINT, 1),
+                itemTemplate(AEItems.SILICON_PRINT, 1),
                 AssemblyRecipe.AssemblyProgramType.LASER)
-                .save(recipeOutput, AppliedPneumatics.makeId("assembly/silicon_to_silicon_print"));
+                .save(recipeOutput, recipeKey("assembly/silicon_to_silicon_print"));
 
         // eae联动-恩特罗装配线
         assembly(SizedIngredient.of(EAESingletons.HARDLY_ENTROIZED_FLUIX_BUDDING, 2),
-                new ItemStack(EAESingletons.HALF_ENTROIZED_FLUIX_BUDDING, 1),
+                itemTemplate(EAESingletons.HALF_ENTROIZED_FLUIX_BUDDING, 1),
                 AssemblyRecipe.AssemblyProgramType.LASER)
                 .save(recipeOutput.withConditions(new ModLoadedCondition(AppliedPneumatics.EAE_MODID)),
-                        AppliedPneumatics.makeId("assembly/hardly_entropized_fluix_budding_to_half_entropized_fluix_budding"));
+                        recipeKey("assembly/hardly_entropized_fluix_budding_to_half_entropized_fluix_budding"));
 
         assembly(SizedIngredient.of(EAESingletons.HALF_ENTROIZED_FLUIX_BUDDING, 2),
-                new ItemStack(EAESingletons.MOSTLY_ENTROIZED_FLUIX_BUDDING, 1),
+                itemTemplate(EAESingletons.MOSTLY_ENTROIZED_FLUIX_BUDDING, 1),
                 AssemblyRecipe.AssemblyProgramType.LASER)
                 .save(recipeOutput.withConditions(new ModLoadedCondition(AppliedPneumatics.EAE_MODID)),
-                        AppliedPneumatics.makeId("assembly/half_entropized_fluix_budding_to_mostly_entropized_fluix_budding"));
+                        recipeKey("assembly/half_entropized_fluix_budding_to_mostly_entropized_fluix_budding"));
 
         assembly(SizedIngredient.of(EAESingletons.MOSTLY_ENTROIZED_FLUIX_BUDDING, 2),
-                new ItemStack(EAESingletons.FULLY_ENTROIZED_FLUIX_BUDDING, 1),
+                itemTemplate(EAESingletons.FULLY_ENTROIZED_FLUIX_BUDDING, 1),
                 AssemblyRecipe.AssemblyProgramType.LASER)
                 .save(recipeOutput.withConditions(new ModLoadedCondition(AppliedPneumatics.EAE_MODID)),
-                        AppliedPneumatics.makeId("assembly/mostly_entropized_fluix_budding_to_fully_entropized_fluix_budding"));
+                        recipeKey("assembly/mostly_entropized_fluix_budding_to_fully_entropized_fluix_budding"));
 
     }
 
     // 添加所有元件
-    private static void buildAllCellRecipe(RecipeOutput recipeOutput)
+    private void buildAllCellRecipe(RecipeOutput recipeOutput)
     {
         List<TierRow> commonTierRows = new ArrayList<>(5);
-        List<TierRow> megaTierRows = new ArrayList<>(5);
         commonTierRows.add(new TierRow(AEItems.CELL_COMPONENT_1K, APItems.AIR_CELL_1K.get(), APItems.PORTABLE_AIR_CELL_1K.get()));
         commonTierRows.add(new TierRow(AEItems.CELL_COMPONENT_4K, APItems.AIR_CELL_4K.get(), APItems.PORTABLE_AIR_CELL_4K.get()));
         commonTierRows.add(new TierRow(AEItems.CELL_COMPONENT_16K, APItems.AIR_CELL_16K.get(), APItems.PORTABLE_AIR_CELL_16K.get()));
         commonTierRows.add(new TierRow(AEItems.CELL_COMPONENT_64K, APItems.AIR_CELL_64K.get(), APItems.PORTABLE_AIR_CELL_64K.get()));
         commonTierRows.add(new TierRow(AEItems.CELL_COMPONENT_256K, APItems.AIR_CELL_256K.get(), APItems.PORTABLE_AIR_CELL_256K.get()));
-        megaTierRows.add(new TierRow(MEGAItems.CELL_COMPONENT_1M, APItems.AIR_CELL_1M.get(), APItems.PORTABLE_AIR_CELL_1M.get()));
-        megaTierRows.add(new TierRow(MEGAItems.CELL_COMPONENT_4M, APItems.AIR_CELL_4M.get(), APItems.PORTABLE_AIR_CELL_4M.get()));
-        megaTierRows.add(new TierRow(MEGAItems.CELL_COMPONENT_16M, APItems.AIR_CELL_16M.get(), APItems.PORTABLE_AIR_CELL_16M.get()));
-        megaTierRows.add(new TierRow(MEGAItems.CELL_COMPONENT_64M, APItems.AIR_CELL_64M.get(), APItems.PORTABLE_AIR_CELL_64M.get()));
-        megaTierRows.add(new TierRow(MEGAItems.CELL_COMPONENT_256M, APItems.AIR_CELL_256M.get(), APItems.PORTABLE_AIR_CELL_256M.get()));
 
         // k系列
         for (TierRow tierRow : commonTierRows)
         {
-            ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, tierRow.cell)
+            shapeless(RecipeCategory.MISC, tierRow.cell)
                     .requires(APItems.AIR_CELL_SHELL.get())
                     .requires(tierRow.component)
                     .unlockedBy("has_correct_component", has(tierRow.component))
@@ -336,7 +358,7 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                     .add(tierRow.component)
                     .save(recipeOutput, disassemblyId("air_cell", tierRow.cell, false));
 
-            ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, tierRow.portableCell)
+            shapeless(RecipeCategory.MISC, tierRow.portableCell)
                     .requires(tierRow.component)
                     .requires(AEBlocks.ME_CHEST)
                     .requires(AEBlocks.ENERGY_CELL)
@@ -350,10 +372,20 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                     .add(APItems.AIR_CELL_SHELL)
                     .save(recipeOutput, disassemblyId("air_cell", tierRow.portableCell, true));
         }
+
+        // TODO: 等待 MEGA Cells 发布 26.1.2 后恢复 MEGA 元件与便携元件配方及拆解配方生成
+        /*
+        List<TierRow> megaTierRows = new ArrayList<>(5);
+        megaTierRows.add(new TierRow(MEGAItems.CELL_COMPONENT_1M, APItems.AIR_CELL_1M.get(), APItems.PORTABLE_AIR_CELL_1M.get()));
+        megaTierRows.add(new TierRow(MEGAItems.CELL_COMPONENT_4M, APItems.AIR_CELL_4M.get(), APItems.PORTABLE_AIR_CELL_4M.get()));
+        megaTierRows.add(new TierRow(MEGAItems.CELL_COMPONENT_16M, APItems.AIR_CELL_16M.get(), APItems.PORTABLE_AIR_CELL_16M.get()));
+        megaTierRows.add(new TierRow(MEGAItems.CELL_COMPONENT_64M, APItems.AIR_CELL_64M.get(), APItems.PORTABLE_AIR_CELL_64M.get()));
+        megaTierRows.add(new TierRow(MEGAItems.CELL_COMPONENT_256M, APItems.AIR_CELL_256M.get(), APItems.PORTABLE_AIR_CELL_256M.get()));
+
         // m系列
         for (TierRow tierRow : megaTierRows)
         {
-            ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, tierRow.cell)
+            shapeless(RecipeCategory.MISC, tierRow.cell)
                     .requires(APItems.MEGA_AIR_CELL_SHELL.get())
                     .requires(tierRow.component)
                     .unlockedBy("has_correct_component", has(tierRow.component))
@@ -365,7 +397,7 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                     .whenModLoaded(AppliedPneumatics.MEGA_CELL_MODID)
                     .save(recipeOutput, disassemblyId("air_cell", tierRow.cell, false));
 
-            ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, tierRow.portableCell)
+            shapeless(RecipeCategory.MISC, tierRow.portableCell)
                     .requires(tierRow.component)
                     .requires(AEBlocks.ME_CHEST)
                     .requires(AEBlocks.ENERGY_CELL)
@@ -381,23 +413,39 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                     .whenModLoaded(AppliedPneumatics.MEGA_CELL_MODID)
                     .save(recipeOutput, disassemblyId("air_cell", tierRow.portableCell, true));
         }
+        */
     }
 
     // 统一配方id
-    private static ResourceLocation housingShapedId(ItemLike housing)
+    private static ResourceKey<Recipe<?>> recipeKey(String path)
     {
-        return AppliedPneumatics.makeId("cells/housing/" + BuiltInRegistries.ITEM.getKey(housing.asItem()).getPath());
+        return ResourceKey.create(Registries.RECIPE, AppliedPneumatics.makeId(path));
     }
 
-    private static ResourceLocation cellShapelessId(ItemLike cell)
+    private static ResourceKey<Recipe<?>> housingShapedId(ItemLike housing)
     {
-        return AppliedPneumatics.makeId("cells/shapeless/" + BuiltInRegistries.ITEM.getKey(cell.asItem()).getPath());
+        return recipeKey("cells/housing/" + BuiltInRegistries.ITEM.getKey(housing.asItem()).getPath());
     }
 
-    private static ResourceLocation disassemblyId(String series, ItemLike idLike, boolean portable)
+    private static ResourceKey<Recipe<?>> cellShapelessId(ItemLike cell)
+    {
+        return recipeKey("cells/shapeless/" + BuiltInRegistries.ITEM.getKey(cell.asItem()).getPath());
+    }
+
+    private static Identifier disassemblyId(String series, ItemLike idLike, boolean portable)
     {
         String base = (portable ? "disassembly/portable/" : "disassembly/") + series + "/" + BuiltInRegistries.ITEM.getKey(idLike.asItem()).getPath();
         return AppliedPneumatics.makeId(base);
+    }
+
+    private static ItemStackTemplate itemTemplate(ItemLike item)
+    {
+        return new ItemStackTemplate(item.asItem());
+    }
+
+    private static ItemStackTemplate itemTemplate(ItemLike item, int count)
+    {
+        return new ItemStackTemplate(item.asItem(), count);
     }
 
     // 用于快速添加亚马龙交易
@@ -407,13 +455,13 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
     }
 
     // 快速添加压力室配方
-    private RecipeBuilder pressureChamber(List<SizedIngredient> in, float pressure, ItemStack... out)
+    private RecipeBuilder pressureChamber(List<SizedIngredient> in, float pressure, ItemStackTemplate... out)
     {
         return (new PressureChamberRecipeBuilder(in, pressure, out)).unlockedBy(getHasName((ItemLike) ModBlocks.PRESSURE_CHAMBER_VALVE.get()), has((ItemLike) ModBlocks.PRESSURE_CHAMBER_VALVE.get()));
     }
 
     // 快速添加装配室配方
-    private RecipeBuilder assembly(SizedIngredient input, ItemStack output, AssemblyRecipe.AssemblyProgramType programType)
+    private RecipeBuilder assembly(SizedIngredient input, ItemStackTemplate output, AssemblyRecipe.AssemblyProgramType programType)
     {
         return (new AssemblyRecipeBuilder(input, output, programType)).unlockedBy(getHasName((ItemLike) ModBlocks.ASSEMBLY_CONTROLLER.get()), has((ItemLike) ModBlocks.ASSEMBLY_CONTROLLER.get()));
     }

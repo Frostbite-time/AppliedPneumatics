@@ -2,7 +2,7 @@ package com.wintercogs.appliedpneumatics.client.gui;
 
 import appeng.api.config.Settings;
 import appeng.api.config.TerminalStyle;
-import appeng.client.gui.Icon;
+import appeng.util.Icon;
 import appeng.client.gui.implementations.UpgradeableScreen;
 import appeng.client.gui.style.StyleManager;
 import appeng.client.gui.widgets.AETextField;
@@ -17,9 +17,11 @@ import com.wintercogs.appliedpneumatics.util.AmadronOfferHelper;
 import me.desht.pneumaticcraft.common.amadron.MutableBasket;
 import me.desht.pneumaticcraft.common.amadron.ShoppingBasket;
 import me.desht.pneumaticcraft.common.recipes.amadron.AmadronOffer;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import org.jetbrains.annotations.Nullable;
 
@@ -30,7 +32,7 @@ import java.util.Locale;
 public class AmadronWirelessTerminalGUI extends UpgradeableScreen<AmadronWirelessTerminalMenu>
 {
     // 背景纹理
-    private static final ResourceLocation BG_TEX = AppliedPneumatics.makeId("textures/gui/amadron_wireless_terminal.png");
+    private static final Identifier BG_TEX = AppliedPneumatics.makeId("textures/gui/amadron_wireless_terminal.png");
 
     // 背景切片（基于 BG_TEX 的 UV 与尺寸）
     private static final UVBounds HEADER = new UVBounds(0, 0, 195, 18);
@@ -203,18 +205,18 @@ public class AmadronWirelessTerminalGUI extends UpgradeableScreen<AmadronWireles
     }
 
     @Override
-    public boolean mouseClicked(double x, double y, int btn)
+    public boolean mouseClicked(MouseButtonEvent event, boolean isDoubleClick)
     {
         for (var panel : pagePanels)
         {
-            if (panel.isActive() && panel.isMouseOver(x, y))
+            if (panel.isActive() && panel.isMouseOver(event.x(), event.y()))
             {
-                panel.onClicked(x, y, btn, hasShiftDown());
+                panel.onClicked(event, isDoubleClick, minecraft.hasShiftDown());
                 updateLastClickedPanel(panel);
                 return true;
             }
         }
-        return super.mouseClicked(x, y, btn);
+        return super.mouseClicked(event, isDoubleClick);
     }
 
     private void updateLastClickedPanel(AmadronOfferPanel clicked)
@@ -241,7 +243,7 @@ public class AmadronWirelessTerminalGUI extends UpgradeableScreen<AmadronWireles
         // id池是一个快照，理论上在整个menu的生命周期不变，这里是防御性编程
         for (int i = pagePanels.size(); i < ids.size(); i++)
         {
-            ResourceLocation id = ids.get(i);
+            Identifier id = ids.get(i);
             AmadronOfferPanel p = AmadronOfferPanel.fromOfferId(HIDE_X, HIDE_Y, id, b -> {
             });
             p.active = false;
@@ -348,7 +350,7 @@ public class AmadronWirelessTerminalGUI extends UpgradeableScreen<AmadronWireles
         updateScrollbarRangeBySize(filteredIndex.size());
     }
 
-    private boolean offerMatches(ResourceLocation id, String q)
+    private boolean offerMatches(Identifier id, String q)
     {
         String needle = q.toLowerCase(Locale.ROOT);
         if (id.toString().toLowerCase(Locale.ROOT).contains(needle)) return true;
@@ -405,7 +407,7 @@ public class AmadronWirelessTerminalGUI extends UpgradeableScreen<AmadronWireles
     }
 
     @Override
-    public void drawFG(GuiGraphics gg, int ox, int oy, int mx, int my)
+    public void drawFG(GuiGraphicsExtractor gg, int ox, int oy, int mx, int my)
     {
         super.drawFG(gg, ox, oy, mx, my);
         for (var p : pagePanels)
@@ -417,7 +419,7 @@ public class AmadronWirelessTerminalGUI extends UpgradeableScreen<AmadronWireles
     // —— 背景绘制（动态） ———————————————————————————————————————————
 
     @Override
-    public void drawBG(GuiGraphics gg, int x, int y, int mouseX, int mouseY, float partialTicks)
+    public void drawBG(GuiGraphicsExtractor gg, int x, int y, int mouseX, int mouseY, float partialTicks)
     {
         // 先让父类绘制它的基础层（槽位/样式等）
 
@@ -472,10 +474,10 @@ public class AmadronWirelessTerminalGUI extends UpgradeableScreen<AmadronWireles
         return getGuiTop() + this.imageHeight;
     }
 
-    private static void blit(GuiGraphics gg, ResourceLocation tex, int x, int y, UVBounds uv)
+    private static void blit(GuiGraphicsExtractor gg, Identifier tex, int x, int y, UVBounds uv)
     {
-        // 使用 256x256 贴图尺寸（若你的贴图不是 256，请改成实际 texW/texH）
-        gg.blit(tex, x, y, uv.x, uv.y, uv.width, uv.height, 512, 512);
+        // 使用 512x512 贴图尺寸
+        gg.blit(RenderPipelines.GUI_TEXTURED, tex, x, y, uv.x, uv.y, uv.width, uv.height, 512, 512);
     }
 
     private record UVBounds(int x, int y, int width, int height)

@@ -1,9 +1,11 @@
 package com.wintercogs.appliedpneumatics.common.menu;
 
+import appeng.menu.guisync.ClientActionKey;
 import appeng.menu.guisync.GuiSync;
 import appeng.menu.implementations.UpgradeableMenu;
 import com.wintercogs.appliedpneumatics.common.blocks.entitis.METemperatureInterfaceBlockEntity;
 import com.wintercogs.appliedpneumatics.common.init.APMenus;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.NotNull;
@@ -12,7 +14,7 @@ import org.jetbrains.annotations.Nullable;
 public class METemperatureInterfaceMenu extends UpgradeableMenu<METemperatureInterfaceBlockEntity>
 {
     // 动作常量 - 改变期望气压值
-    public static String changeExpectedTemperatureAction = "change_expected_temperature";
+    public static final ClientActionKey<Double> changeExpectedTemperatureAction = new ClientActionKey<>("change_expected_temperature");
 
     // @GuiSync 同步字段（客户端可见最新值，走AE的DataSynchronization同步方案）
     // id从10开始，避免和父类冲突
@@ -27,7 +29,7 @@ public class METemperatureInterfaceMenu extends UpgradeableMenu<METemperatureInt
     {
         super(APMenus.ME_TEMPERATURE_INTERFACE_MENU.get(), id, playerInv, host);
 
-        registerClientAction(changeExpectedTemperatureAction, Double.class, this::onClientChangeExpectedTemperature);
+        registerClientAction(changeExpectedTemperatureAction, ByteBufCodecs.DOUBLE, this::onClientChangeExpectedTemperature);
     }
 
     // 同步：把最新值写入 @GuiSync 字段，再交给基类广播

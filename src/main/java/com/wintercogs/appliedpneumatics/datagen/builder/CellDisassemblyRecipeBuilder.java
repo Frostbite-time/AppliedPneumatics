@@ -3,9 +3,12 @@ package com.wintercogs.appliedpneumatics.datagen.builder;
 
 import appeng.recipes.game.StorageCellDisassemblyRecipe;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.level.ItemLike;
 import net.neoforged.neoforge.common.conditions.ICondition;
 import net.neoforged.neoforge.common.conditions.ModLoadedCondition;
@@ -23,7 +26,7 @@ import java.util.Objects;
 public class CellDisassemblyRecipeBuilder
 {
     private final ItemLike cell;                 // 要被拆解的存储盘
-    private final List<ItemStack> outputs = new ArrayList<>();
+    private final List<ItemStackTemplate> outputs = new ArrayList<>();
     private final List<ICondition> conditions = new ArrayList<>();
 
     // 可选命名控制
@@ -56,7 +59,7 @@ public class CellDisassemblyRecipeBuilder
      */
     public CellDisassemblyRecipeBuilder add(ItemLike item, int count)
     {
-        outputs.add(new ItemStack(item.asItem(), count));
+        outputs.add(new ItemStackTemplate(item.asItem(), count));
         return this;
     }
 
@@ -65,7 +68,7 @@ public class CellDisassemblyRecipeBuilder
      */
     public CellDisassemblyRecipeBuilder add(ItemStack stack)
     {
-        outputs.add(stack.copy());
+        outputs.add(ItemStackTemplate.fromNonEmptyStack(stack));
         return this;
     }
 
@@ -120,13 +123,13 @@ public class CellDisassemblyRecipeBuilder
         var base = BuiltInRegistries.ITEM.getKey(cell.asItem());
         String ns = overrideNamespace != null ? overrideNamespace : base.getNamespace();
         String fullPath = (folder == null || folder.isEmpty()) ? path : (folder + "/" + path);
-        save(out, ResourceLocation.fromNamespaceAndPath(ns, fullPath));
+        save(out, Identifier.fromNamespaceAndPath(ns, fullPath));
     }
 
     /**
      * 完全自定义 id 保存
      */
-    public void save(RecipeOutput out, ResourceLocation id)
+    public void save(RecipeOutput out, Identifier id)
     {
         if (outputs.isEmpty())
         {
@@ -139,23 +142,24 @@ public class CellDisassemblyRecipeBuilder
                 List.copyOf(outputs) // 保护性复制
         );
 
+        var recipeKey = ResourceKey.create(Registries.RECIPE, id);
         if (conditions.isEmpty())
         {
-            out.accept(id, recipe, null); // 无条件：标准提交
+            out.accept(recipeKey, recipe, null); // 无条件：标准提交
         }
         else
         {
             out.withConditions(conditions.toArray(ICondition[]::new))
-                    .accept(id, recipe, null); // 有条件：写入 neoforge:conditions
+                    .accept(recipeKey, recipe, null); // 有条件：写入 neoforge:conditions
         }
     }
 
-    private ResourceLocation defaultId()
+    private Identifier defaultId()
     {
         var itemId = BuiltInRegistries.ITEM.getKey(cell.asItem());
         String ns = (overrideNamespace != null) ? overrideNamespace : itemId.getNamespace();
         String path = itemId.getPath() + "_disassembly";
         if (folder != null && !folder.isEmpty()) path = folder + "/" + path;
-        return ResourceLocation.fromNamespaceAndPath(ns, path);
+        return Identifier.fromNamespaceAndPath(ns, path);
     }
 }

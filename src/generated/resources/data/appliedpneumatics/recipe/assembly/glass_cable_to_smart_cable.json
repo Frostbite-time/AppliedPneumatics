@@ -2,7 +2,7 @@
   "type": "pneumaticcraft:assembly_laser",
   "input": {
     "count": 8,
-    "item": "ae2:fluix_glass_cable"
+    "ingredient": "ae2:fluix_glass_cable"
   },
   "program": "laser",
   "result": {

@@ -18,7 +18,9 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 import java.util.ArrayList;
 import java.util.Set;
@@ -72,26 +74,33 @@ public class APDelayedBreaker
         }
         boolean didAnything = false;
         // 走能力系统尝试找元件
-        IItemHandler itemHandler = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, null);
+        ResourceHandler<ItemResource> itemHandler = level.getCapability(Capabilities.Item.BLOCK, pos, null);
         if (itemHandler != null)
         {
-            for (int i = 0; i < itemHandler.getSlots(); i++)
+            for (int i = 0; i < itemHandler.size(); i++)
             {
-                ItemStack stack = itemHandler.getStackInSlot(i);
-                if (stack.isEmpty()) continue;
+                ItemResource resource = itemHandler.getResource(i);
+                int count = itemHandler.getAmountAsInt(i);
+                if (resource.isEmpty() || count <= 0) continue;
+                ItemStack stack = resource.toStack(count);
                 if (stack.getItem() instanceof IAirStorageCell cell)
                 {
                     // 剩余容量小于等于0，且没有安装安全卡或者真空卡
                     if (IAirStorageCell.remainingAmount(cell.getTotalBytes(), stack.getOrDefault(APDataComponents.AIR_STORED, 0L)) <= 0
                             && !cell.getUpgrades(stack).isInstalled(APItems.SECURITY_CARD) && !cell.getUpgrades(stack).isInstalled(APItems.VACUUM_CARD))
                     {
-                        ItemStack extracted = itemHandler.extractItem(i, 1, false);
-                        if (!extracted.isEmpty())
+                        int extractedCount;
+                        try (Transaction tx = Transaction.openRoot())
+                        {
+                            extractedCount = itemHandler.extract(i, resource, 1, tx);
+                            if (extractedCount > 0) tx.commit();
+                        }
+                        if (extractedCount > 0)
                         {
                             // 掉落物生成
                             ItemEntity drop = new ItemEntity(level,
                                     pos.getX() + 0.5, pos.getY() + 0.8, pos.getZ() + 0.5,
-                                    extracted.copy());
+                                    resource.toStack(extractedCount));
                             drop.setDefaultPickUpDelay();
                             level.addFreshEntity(drop);
 

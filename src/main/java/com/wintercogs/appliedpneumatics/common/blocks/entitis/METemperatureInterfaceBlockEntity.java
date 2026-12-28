@@ -23,7 +23,6 @@ import me.desht.pneumaticcraft.api.heat.IHeatExchangerLogic;
 import me.desht.pneumaticcraft.common.heat.HeatExchangerManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Player;
@@ -31,6 +30,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import org.jetbrains.annotations.Nullable;
 
@@ -224,12 +225,12 @@ public class METemperatureInterfaceBlockEntity extends AENetworkedBlockEntity im
     }
 
     @Override
-    public void loadTag(CompoundTag tag, HolderLookup.Provider registries)
+    public void loadTag(ValueInput tag)
     {
-        super.loadTag(tag, registries);
-        this.upgrades.readFromNBT(tag, "upgrades", registries);
-        this.heatHandler.deserializeNBT(tag.getCompound("heat_handler"));
-        this.expectedTemperature = tag.getDouble("expected_temperature");
+        super.loadTag(tag);
+        this.upgrades.readFromNBT(tag, "upgrades");
+        tag.read("heat_handler", CompoundTag.CODEC).ifPresent(this.heatHandler::deserializeNBT);
+        this.expectedTemperature = tag.getDoubleOr("expected_temperature", 0.0);
     }
 
     // load完成之后，且level被注入后
@@ -242,11 +243,11 @@ public class METemperatureInterfaceBlockEntity extends AENetworkedBlockEntity im
     }
 
     @Override
-    public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries)
+    public void saveAdditional(ValueOutput tag)
     {
-        super.saveAdditional(tag, registries);
-        this.upgrades.writeToNBT(tag, "upgrades", registries);
-        tag.put("heat_handler", this.heatHandler.serializeNBT());
+        super.saveAdditional(tag);
+        this.upgrades.writeToNBT(tag, "upgrades");
+        tag.store("heat_handler", CompoundTag.CODEC, this.heatHandler.serializeNBT());
         tag.putDouble("expected_temperature", this.expectedTemperature);
     }
 

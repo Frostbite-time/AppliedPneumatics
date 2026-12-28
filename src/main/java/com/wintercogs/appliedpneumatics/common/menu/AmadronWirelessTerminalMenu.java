@@ -8,9 +8,9 @@ import appeng.api.stacks.GenericStack;
 import appeng.api.storage.MEStorage;
 import appeng.me.storage.NullInventory;
 import appeng.menu.SlotSemantics;
+import appeng.menu.guisync.ClientActionKey;
 import appeng.menu.implementations.UpgradeableMenu;
 import appeng.menu.slot.RestrictedInputSlot;
-import com.wintercogs.appliedpneumatics.common.amadron.ImmutableBasketArg;
 import com.wintercogs.appliedpneumatics.common.blocks.entitis.MEAmadronProcessStationBlockEntity;
 import com.wintercogs.appliedpneumatics.common.init.APItems;
 import com.wintercogs.appliedpneumatics.common.init.APMenus;
@@ -21,7 +21,8 @@ import me.desht.pneumaticcraft.common.amadron.AmadronOfferManager;
 import me.desht.pneumaticcraft.common.amadron.ImmutableBasket;
 import me.desht.pneumaticcraft.common.recipes.amadron.AmadronOffer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -31,12 +32,12 @@ import java.util.*;
 
 public class AmadronWirelessTerminalMenu extends UpgradeableMenu<AmadronWirelessTerminalMenuHost>
 {
-    private static String submitOrderAction = "submit_amadron_order_action";
-    private static String savePatternAction = "save_amadron_pattern_action";
+    private static final ClientActionKey<ImmutableBasket> submitOrderAction = new ClientActionKey<>("submit_amadron_order_action");
+    private static final ClientActionKey<String> savePatternAction = new ClientActionKey<>("save_amadron_pattern_action");
 
     // 打开UI时所有可用的交易快照对应的Id（直到UI关闭前都不更新）
     // 无需同步，双端均有气动自行处理
-    private final List<ResourceLocation> offerIdsSnapshot = AmadronOfferManager.getInstance()
+    private final List<Identifier> offerIdsSnapshot = AmadronOfferManager.getInstance()
             .getActiveOffers().stream()
             .map(AmadronOffer::getOfferId)
             .toList();
@@ -46,8 +47,8 @@ public class AmadronWirelessTerminalMenu extends UpgradeableMenu<AmadronWireless
     {
         super(APMenus.AMADRON_WIRELESS_TERMINAL_MENU.get(), id, playerInv, host);
 
-        registerClientAction(submitOrderAction, ImmutableBasketArg.class, immutableBasketArg -> onSubmitOrder(immutableBasketArg.basket()));
-        registerClientAction(savePatternAction, String.class, offerId -> onSavePatternAction(ResourceLocation.parse(offerId)));
+        registerClientAction(submitOrderAction, ImmutableBasket.STREAM_CODEC, this::onSubmitOrder);
+        registerClientAction(savePatternAction, ByteBufCodecs.STRING_UTF8, offerId -> onSavePatternAction(Identifier.parse(offerId)));
     }
 
     private void onSubmitOrder(ImmutableBasket basket)
@@ -78,10 +79,10 @@ public class AmadronWirelessTerminalMenu extends UpgradeableMenu<AmadronWireless
 
         // 汇总总需求（按 AEKey）+ 记录“每个报价的单份需求”
         Map<AEKey, Long> totalNeed = new HashMap<>();
-        List<AbstractMap.SimpleEntry<ResourceLocation, GenericStack>> jobsToCreate = new ArrayList<>();
+        List<AbstractMap.SimpleEntry<Identifier, GenericStack>> jobsToCreate = new ArrayList<>();
         int totalUnits = 0;
 
-        for (ResourceLocation offerId : basket)
+        for (Identifier offerId : basket)
         {
             int units = basket.getUnits(offerId);
             if (units <= 0) continue;
@@ -156,7 +157,7 @@ public class AmadronWirelessTerminalMenu extends UpgradeableMenu<AmadronWireless
             // 逐单位创建 Job
             for (var unitJob : jobsToCreate)
             {
-                final ResourceLocation offerId = unitJob.getKey();
+                final Identifier offerId = unitJob.getKey();
                 final GenericStack reserved = unitJob.getValue();
                 processBE.addJob(offerId, reserved, getPlayer().getUUID());
             }
@@ -179,10 +180,10 @@ public class AmadronWirelessTerminalMenu extends UpgradeableMenu<AmadronWireless
 
     public void sendSubmitOrderAction(ImmutableBasket basket)
     {
-        sendClientAction(submitOrderAction, new ImmutableBasketArg(basket));
+        sendClientAction(submitOrderAction, basket);
     }
 
-    private void onSavePatternAction(ResourceLocation offerId)
+    private void onSavePatternAction(Identifier offerId)
     {
         InternalInventory patternInv = getHost().getPatternInv();
         if (!patternInv.getStackInSlot(1).isEmpty()) return;
@@ -196,12 +197,12 @@ public class AmadronWirelessTerminalMenu extends UpgradeableMenu<AmadronWireless
         }
     }
 
-    public void sendSavePatternAction(ResourceLocation offerId)
+    public void sendSavePatternAction(Identifier offerId)
     {
         sendClientAction(savePatternAction, offerId.toString());
     }
 
-    public List<ResourceLocation> getOfferIdsSnapshot()
+    public List<Identifier> getOfferIdsSnapshot()
     {
         return offerIdsSnapshot;
     }

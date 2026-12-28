@@ -28,11 +28,11 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -45,6 +45,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
 
@@ -63,8 +64,8 @@ public class AmadronWirelessTerminalItem extends WirelessTerminalItem implements
     public static void onRegisterCaps(RegisterCapabilitiesEvent event)
     {
         IAEItemPowerStorage powerStorage = APItems.AMADRON_WIRELESS_TERMINAL.get();
-        event.registerItem(Capabilities.EnergyStorage.ITEM,
-                (o, unused) -> new PoweredItemCapabilities(o, powerStorage),
+        event.registerItem(Capabilities.Energy.ITEM,
+                (o, access) -> new PoweredItemCapabilities(access, o.getItem(), powerStorage),
                 APItems.AMADRON_WIRELESS_TERMINAL);
     }
 
@@ -72,7 +73,7 @@ public class AmadronWirelessTerminalItem extends WirelessTerminalItem implements
      * 打开无线终端界面——我们把先验逻辑迁移到这里，防止某些蠢货疯狂调用getMenuHost
      */
     @Override
-    public @NotNull InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand)
+    public @NotNull InteractionResult use(Level level, Player player, InteractionHand hand)
     {
         ItemStack is = player.getItemInHand(hand);
 
@@ -86,24 +87,24 @@ public class AmadronWirelessTerminalItem extends WirelessTerminalItem implements
             if (getAECurrentPower(locator.locateItem(player)) <= 0)
             {
                 player.sendSystemMessage(GuiText.OutOfPower.text());
-                return new InteractionResultHolder<>(InteractionResult.PASS, is);
+                return InteractionResult.PASS;
             }
 
             // 未链接拒绝打开
             if (!menuHost.getLinkStatus().connected())
             {
                 player.sendSystemMessage(PlayerMessages.LinkedNetworkNotFound.text());
-                return new InteractionResultHolder<>(InteractionResult.PASS, is);
+                return InteractionResult.PASS;
             }
 
             // 如果成功打开，我们返回成功
             if (MenuOpener.open(getMenuType(), player, locator))
             {
-                return new InteractionResultHolder<>(InteractionResult.sidedSuccess(level.isClientSide()), is);
+                return InteractionResult.SUCCESS;
             }
         }
 
-        return new InteractionResultHolder<>(InteractionResult.FAIL, is);
+        return InteractionResult.FAIL;
     }
 
     @Override
@@ -127,7 +128,7 @@ public class AmadronWirelessTerminalItem extends WirelessTerminalItem implements
             {
                 player.playSound(ModSounds.CHIRP.get(), 1.0F, 1.5F);
             }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.SUCCESS;
         }
         else
         {
@@ -136,25 +137,25 @@ public class AmadronWirelessTerminalItem extends WirelessTerminalItem implements
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines,
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines,
                                 TooltipFlag advancedTooltips)
     {
         // 父类添加连接状态描述
-        super.appendHoverText(stack, context, lines, advancedTooltips);
+        super.appendHoverText(stack, context, display, lines, advancedTooltips);
 
         GlobalPos amadronStationPos = getLinkedAmadronPos(stack);
         if (amadronStationPos == null)
         {
-            lines.add(Component.translatable("tooltip.appliedpneumatics.item.amadron.unlink")
+            lines.accept(Component.translatable("tooltip.appliedpneumatics.item.amadron.unlink")
                     .withStyle(ChatFormatting.RED));
         }
         else
         {
             ResourceKey<Level> dim = amadronStationPos.dimension();
-            Component dimName = Component.translatable("dimension." + dim.location().getNamespace() + "." + dim.location().getPath());
+            Component dimName = Component.translatable("dimension." + dim.identifier().getNamespace() + "." + dim.identifier().getPath());
 
             BlockPos pos = amadronStationPos.pos();
-            lines.add(Component.translatable("tooltip.appliedpneumatics.item.amadron.linked",
+            lines.accept(Component.translatable("tooltip.appliedpneumatics.item.amadron.linked",
                             dimName, pos.getX(), pos.getY(), pos.getZ())
                     .withStyle(ChatFormatting.GREEN));
         }
@@ -196,7 +197,7 @@ public class AmadronWirelessTerminalItem extends WirelessTerminalItem implements
     public static @Nullable MEAmadronProcessStationBlockEntity getLinkWithAmadronProcess(ItemStack stack, Level level)
     {
         // 客户端不处理，直接返回 null
-        if (level.isClientSide)
+        if (level.isClientSide())
         {
             return null;
         }

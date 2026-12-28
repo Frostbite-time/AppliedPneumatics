@@ -1,11 +1,13 @@
 package com.wintercogs.appliedpneumatics.common.menu;
 
 import appeng.menu.SlotSemantics;
+import appeng.menu.guisync.ClientActionKey;
 import appeng.menu.guisync.GuiSync;
 import appeng.menu.implementations.UpgradeableMenu;
 import appeng.menu.slot.AppEngSlot;
 import com.wintercogs.appliedpneumatics.common.blocks.entitis.MEPressureInterfaceBlockEntity;
 import com.wintercogs.appliedpneumatics.common.init.APMenus;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.NotNull;
@@ -14,7 +16,7 @@ import org.jetbrains.annotations.Nullable;
 public class MEPressureInterfaceMenu extends UpgradeableMenu<MEPressureInterfaceBlockEntity>
 {
     // 动作常量 - 改变期望气压值
-    public static String changeExpectedPressureAction = "change_expected_pressure";
+    public static final ClientActionKey<Float> changeExpectedPressureAction = new ClientActionKey<>("change_expected_pressure");
 
     // @GuiSync 同步字段（客户端可见最新值，走AE的DataSynchronization同步方案）
     // id从10开始，避免和父类冲突
@@ -32,7 +34,7 @@ public class MEPressureInterfaceMenu extends UpgradeableMenu<MEPressureInterface
         super(APMenus.ME_PRESSURE_INTERFACE_MENU.get(), id, playerInv, host);
 
         // 客户端->服务端（用 AE 的动作机制处理按钮/步进）
-        registerClientAction(changeExpectedPressureAction, Float.class, this::onClientChangeExpectedPressure);
+        registerClientAction(changeExpectedPressureAction, ByteBufCodecs.FLOAT, this::onClientChangeExpectedPressure);
     }
 
     // 放除了升级槽之外的其他真实库存

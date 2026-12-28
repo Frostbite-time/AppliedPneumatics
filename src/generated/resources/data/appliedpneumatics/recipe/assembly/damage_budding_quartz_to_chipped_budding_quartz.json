@@ -2,11 +2,10 @@
   "type": "pneumaticcraft:assembly_laser",
   "input": {
     "count": 2,
-    "item": "ae2:damaged_budding_quartz"
+    "ingredient": "ae2:damaged_budding_quartz"
   },
   "program": "laser",
   "result": {
-    "count": 1,
     "id": "ae2:chipped_budding_quartz"
   }
 }

@@ -1,0 +1,14 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "appliedpneumatics:item/portable_air_cell_16m",
+    "tints": [
+      {
+        "type": "ae2:portable_cell_color"
+      },
+      {
+        "type": "ae2:storage_cell_state"
+      }
+    ]
+  }
+}

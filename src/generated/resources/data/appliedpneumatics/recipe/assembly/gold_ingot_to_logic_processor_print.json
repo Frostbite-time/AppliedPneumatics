@@ -2,11 +2,10 @@
   "type": "pneumaticcraft:assembly_laser",
   "input": {
     "count": 1,
-    "item": "minecraft:gold_ingot"
+    "ingredient": "minecraft:gold_ingot"
   },
   "program": "laser",
   "result": {
-    "count": 1,
     "id": "ae2:printed_logic_processor"
   }
 }

@@ -53,13 +53,9 @@ import me.desht.pneumaticcraft.lib.Log;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
@@ -67,6 +63,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.NotNull;
@@ -369,7 +367,7 @@ public class MEAmadronProcessStationBlockEntity extends AENetworkedBlockEntity i
     public void importSettings(SettingsFrom mode, DataComponentMap input, @Nullable Player player)
     {
         super.importSettings(mode, input, player);
-        if (mode == SettingsFrom.MEMORY_CARD && player != null && !player.level().isClientSide)
+        if (mode == SettingsFrom.MEMORY_CARD && player != null && !player.level().isClientSide())
         {
             importPatternsFromMemoryCard(input, player);
         }
@@ -474,41 +472,39 @@ public class MEAmadronProcessStationBlockEntity extends AENetworkedBlockEntity i
 
     // 持久化状态--------------------------------------------------------------------------------------------
     @Override
-    public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries)
+    public void saveAdditional(ValueOutput tag)
     {
-        super.saveAdditional(tag, registries);
-        patternInventory.writeToNBT(tag, "pattern_inv", registries);
-        inputInv.writeToChildTag(tag, "input_inv", registries);
-        outputInv.writeToChildTag(tag, "output_inv", registries);
-        upgrades.writeToNBT(tag, "upgrade_inv", registries);
+        super.saveAdditional(tag);
+        patternInventory.writeToNBT(tag, "pattern_inv");
+        inputInv.writeToChildTag(tag, "input_inv");
+        outputInv.writeToChildTag(tag, "output_inv");
+        upgrades.writeToNBT(tag, "upgrade_inv");
         tag.putInt("priority", priority);
 
-        ListTag jobList = new ListTag();
+        ValueOutput.ValueOutputList jobList = tag.childrenList("Jobs");
         for (Job j : this.jobs)
         {
-            jobList.add(j.writeToSubTag(registries));
+            j.writeToSubTag(jobList.addChild());
         }
-        tag.put("Jobs", jobList);
     }
 
     @Override
-    public void loadTag(CompoundTag tag, HolderLookup.Provider registries)
+    public void loadTag(ValueInput tag)
     {
-        super.loadTag(tag, registries);
-        patternInventory.readFromNBT(tag, "pattern_inv", registries);
-        inputInv.readFromChildTag(tag, "input_inv", registries);
-        outputInv.readFromChildTag(tag, "output_inv", registries);
-        upgrades.readFromNBT(tag, "upgrade_inv", registries);
-        this.priority = tag.getInt("priority");
+        super.loadTag(tag);
+        patternInventory.readFromNBT(tag, "pattern_inv");
+        inputInv.readFromChildTag(tag, "input_inv");
+        outputInv.readFromChildTag(tag, "output_inv");
+        upgrades.readFromNBT(tag, "upgrade_inv");
+        this.priority = tag.getIntOr("priority", 0);
 
         this.jobs.clear();
-        if (tag.contains("Jobs", Tag.TAG_LIST))
+        for (ValueInput jt : tag.childrenListOrEmpty("Jobs"))
         {
-            ListTag jobList = tag.getList("Jobs", Tag.TAG_COMPOUND);
-            for (int i = 0; i < jobList.size(); i++)
+            Job job = Job.readFromSubTag(jt);
+            if (job != null)
             {
-                CompoundTag jt = jobList.getCompound(i);
-                this.jobs.add(Job.readFromSubTag(jt, registries));
+                this.jobs.add(job);
             }
         }
     }
@@ -605,7 +601,7 @@ public class MEAmadronProcessStationBlockEntity extends AENetworkedBlockEntity i
     @Override
     public void serverTick()
     {
-        if (level == null || level.isClientSide) return;
+        if (level == null || level.isClientSide()) return;
 
         if (this.needAmadronRefresh
                 && this.getMainNode().isReady()
@@ -665,7 +661,7 @@ public class MEAmadronProcessStationBlockEntity extends AENetworkedBlockEntity i
     // 每隔一定时间触发，通知无人机物流
     private void doJob(int maxDronesPerTick, int maxUnitsPerOfferPerDispatch)
     {
-        if (this.level == null || this.level.isClientSide) return;
+        if (this.level == null || this.level.isClientSide()) return;
 
         IActionSource src = IActionSource.ofMachine(this);
         if (this.jobs.isEmpty())
@@ -674,14 +670,14 @@ public class MEAmadronProcessStationBlockEntity extends AENetworkedBlockEntity i
         }
 
         // 1 将job按offerId汇聚
-        Map<ResourceLocation, List<Job>> withSelfByOffer = new HashMap<>();
+        Map<Identifier, List<Job>> withSelfByOffer = new HashMap<>();
         for (Job j : this.jobs)
         {
             withSelfByOffer.computeIfAbsent(j.offerId(), k -> new ArrayList<>()).add(j);
         }
 
         List<Job> pending = new ArrayList<>(); // 本轮无法完成的暂存在这里，等处理结束后下一轮继续
-        Set<ResourceLocation> usedThisRound = new HashSet<>(); // 本轮已经处理过的offerId放在这，用于限制召唤的无人机总数
+        Set<Identifier> usedThisRound = new HashSet<>(); // 本轮已经处理过的offerId放在这，用于限制召唤的无人机总数
         int dispatched = 0;
 
         // 2 工具：把 outputInv 刷回 ME（本轮结束也会再刷一次）
@@ -703,7 +699,7 @@ public class MEAmadronProcessStationBlockEntity extends AENetworkedBlockEntity i
         // 3 逐 job 插入资源，凑成一批后叫一台；失败则将资源整批送回ME，job不重入队
         for (var entry : withSelfByOffer.entrySet())
         {
-            final ResourceLocation offerId = entry.getKey();
+            final Identifier offerId = entry.getKey();
             final List<Job> list = entry.getValue();
 
             // 如果额度用尽，整组入队，等待下一轮，同时不break，确保剩下所有订单都能入队
@@ -1002,12 +998,12 @@ public class MEAmadronProcessStationBlockEntity extends AENetworkedBlockEntity i
 
 
     // 订单状态管理 -----------------------------------------------------------------------------------------------------
-    public void addJob(ResourceLocation offerId, @NotNull GenericStack selfResource)
+    public void addJob(Identifier offerId, @NotNull GenericStack selfResource)
     {
         this.jobs.add(new Job(offerId, selfResource, null));
     }
 
-    public void addJob(ResourceLocation offerId, @NotNull GenericStack selfResource, UUID player)
+    public void addJob(Identifier offerId, @NotNull GenericStack selfResource, UUID player)
     {
         this.jobs.add(new Job(offerId, selfResource, player));
     }
@@ -1074,30 +1070,28 @@ public class MEAmadronProcessStationBlockEntity extends AENetworkedBlockEntity i
     /**
      * selfResource表示该Job自己携带了一部分资源，只有这部分资源被插入仓库才执行实际job
      */
-    private record Job(ResourceLocation offerId, @NotNull GenericStack selfResource, @Nullable UUID player)
+    private record Job(Identifier offerId, @NotNull GenericStack selfResource, @Nullable UUID player)
     {
-        private CompoundTag writeToSubTag(HolderLookup.Provider registries)
+        private void writeToSubTag(ValueOutput tag)
         {
-            CompoundTag tag = new CompoundTag();
             tag.putString("offer", this.offerId.toString());
-            tag.put("resource", GenericStack.writeTag(registries, this.selfResource));
+            GenericStack.writeTag(tag.child("resource"), this.selfResource);
 
             if (this.player != null)
                 tag.putString("player", this.player.toString());
-
-            return tag;
         }
 
-        public static Job readFromSubTag(CompoundTag tag, HolderLookup.Provider registries)
+        public static @Nullable Job readFromSubTag(ValueInput tag)
         {
-            ResourceLocation offer = ResourceLocation.parse(tag.getString("offer"));
-            GenericStack resource = GenericStack.readTag(registries, tag.getCompound("resource"));
+            Optional<String> offerStr = tag.getString("offer");
+            if (offerStr.isEmpty()) return null;
+            Identifier offer = Identifier.parse(offerStr.get());
+            GenericStack resource = tag.child("resource").map(GenericStack::readTag).orElse(null);
+            if (resource == null) return null;
 
-            UUID player = null;
-            if (tag.contains("player"))
-                player = UUID.fromString(tag.getString("player"));
+            UUID player = tag.getString("player").map(UUID::fromString).orElse(null);
 
-            return new Job(offer, Objects.requireNonNull(resource), player);
+            return new Job(offer, resource, player);
         }
     }
 }

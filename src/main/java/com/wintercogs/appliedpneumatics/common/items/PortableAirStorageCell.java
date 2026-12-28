@@ -21,21 +21,25 @@ import me.desht.pneumaticcraft.api.PNCCapabilities;
 import me.desht.pneumaticcraft.api.tileentity.IAirHandler;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import java.util.function.Consumer;
 
 // 继承AbstractPortableCell可以获得一些效果，且不会继承到IBasicCellItem
 // 这样我们可以避免被BasicCellHandler捕获，又能少写一些代码
@@ -55,8 +59,8 @@ public class PortableAirStorageCell extends AbstractPortableCell implements IAir
     {
         // 1K
         PortableAirStorageCell powerStorage1k = APItems.PORTABLE_AIR_CELL_1K.get();
-        event.registerItem(Capabilities.EnergyStorage.ITEM,
-                (o, unused) -> new PoweredItemCapabilities(o, powerStorage1k),
+        event.registerItem(Capabilities.Energy.ITEM,
+                (o, access) -> new PoweredItemCapabilities(access, o.getItem(), powerStorage1k),
                 APItems.PORTABLE_AIR_CELL_1K);
         event.registerItem(PNCCapabilities.AIR_HANDLER_ITEM,
                 (o, unused) -> new PortableAirCellItemStackHandler(o),
@@ -64,8 +68,8 @@ public class PortableAirStorageCell extends AbstractPortableCell implements IAir
 
         // 4K
         PortableAirStorageCell powerStorage4k = APItems.PORTABLE_AIR_CELL_4K.get();
-        event.registerItem(Capabilities.EnergyStorage.ITEM,
-                (o, unused) -> new PoweredItemCapabilities(o, powerStorage4k),
+        event.registerItem(Capabilities.Energy.ITEM,
+                (o, access) -> new PoweredItemCapabilities(access, o.getItem(), powerStorage4k),
                 APItems.PORTABLE_AIR_CELL_4K);
         event.registerItem(PNCCapabilities.AIR_HANDLER_ITEM,
                 (o, unused) -> new PortableAirCellItemStackHandler(o),
@@ -73,8 +77,8 @@ public class PortableAirStorageCell extends AbstractPortableCell implements IAir
 
         // 16K
         PortableAirStorageCell powerStorage16k = APItems.PORTABLE_AIR_CELL_16K.get();
-        event.registerItem(Capabilities.EnergyStorage.ITEM,
-                (o, unused) -> new PoweredItemCapabilities(o, powerStorage16k),
+        event.registerItem(Capabilities.Energy.ITEM,
+                (o, access) -> new PoweredItemCapabilities(access, o.getItem(), powerStorage16k),
                 APItems.PORTABLE_AIR_CELL_16K);
         event.registerItem(PNCCapabilities.AIR_HANDLER_ITEM,
                 (o, unused) -> new PortableAirCellItemStackHandler(o),
@@ -82,8 +86,8 @@ public class PortableAirStorageCell extends AbstractPortableCell implements IAir
 
         // 64K
         PortableAirStorageCell powerStorage64k = APItems.PORTABLE_AIR_CELL_64K.get();
-        event.registerItem(Capabilities.EnergyStorage.ITEM,
-                (o, unused) -> new PoweredItemCapabilities(o, powerStorage64k),
+        event.registerItem(Capabilities.Energy.ITEM,
+                (o, access) -> new PoweredItemCapabilities(access, o.getItem(), powerStorage64k),
                 APItems.PORTABLE_AIR_CELL_64K);
         event.registerItem(PNCCapabilities.AIR_HANDLER_ITEM,
                 (o, unused) -> new PortableAirCellItemStackHandler(o),
@@ -91,8 +95,8 @@ public class PortableAirStorageCell extends AbstractPortableCell implements IAir
 
         // 256K
         PortableAirStorageCell powerStorage256k = APItems.PORTABLE_AIR_CELL_256K.get();
-        event.registerItem(Capabilities.EnergyStorage.ITEM,
-                (o, unused) -> new PoweredItemCapabilities(o, powerStorage256k),
+        event.registerItem(Capabilities.Energy.ITEM,
+                (o, access) -> new PoweredItemCapabilities(access, o.getItem(), powerStorage256k),
                 APItems.PORTABLE_AIR_CELL_256K);
         event.registerItem(PNCCapabilities.AIR_HANDLER_ITEM,
                 (o, unused) -> new PortableAirCellItemStackHandler(o),
@@ -100,8 +104,8 @@ public class PortableAirStorageCell extends AbstractPortableCell implements IAir
 
         // 1M
         PortableAirStorageCell powerStorage1m = APItems.PORTABLE_AIR_CELL_1M.get();
-        event.registerItem(Capabilities.EnergyStorage.ITEM,
-                (o, unused) -> new PoweredItemCapabilities(o, powerStorage1m),
+        event.registerItem(Capabilities.Energy.ITEM,
+                (o, access) -> new PoweredItemCapabilities(access, o.getItem(), powerStorage1m),
                 APItems.PORTABLE_AIR_CELL_1M);
         event.registerItem(PNCCapabilities.AIR_HANDLER_ITEM,
                 (o, unused) -> new PortableAirCellItemStackHandler(o),
@@ -109,8 +113,8 @@ public class PortableAirStorageCell extends AbstractPortableCell implements IAir
 
         // 4M
         PortableAirStorageCell powerStorage4m = APItems.PORTABLE_AIR_CELL_4M.get();
-        event.registerItem(Capabilities.EnergyStorage.ITEM,
-                (o, unused) -> new PoweredItemCapabilities(o, powerStorage4m),
+        event.registerItem(Capabilities.Energy.ITEM,
+                (o, access) -> new PoweredItemCapabilities(access, o.getItem(), powerStorage4m),
                 APItems.PORTABLE_AIR_CELL_4M);
         event.registerItem(PNCCapabilities.AIR_HANDLER_ITEM,
                 (o, unused) -> new PortableAirCellItemStackHandler(o),
@@ -118,8 +122,8 @@ public class PortableAirStorageCell extends AbstractPortableCell implements IAir
 
         // 16M
         PortableAirStorageCell powerStorage16m = APItems.PORTABLE_AIR_CELL_16M.get();
-        event.registerItem(Capabilities.EnergyStorage.ITEM,
-                (o, unused) -> new PoweredItemCapabilities(o, powerStorage16m),
+        event.registerItem(Capabilities.Energy.ITEM,
+                (o, access) -> new PoweredItemCapabilities(access, o.getItem(), powerStorage16m),
                 APItems.PORTABLE_AIR_CELL_16M);
         event.registerItem(PNCCapabilities.AIR_HANDLER_ITEM,
                 (o, unused) -> new PortableAirCellItemStackHandler(o),
@@ -127,8 +131,8 @@ public class PortableAirStorageCell extends AbstractPortableCell implements IAir
 
         // 64M
         PortableAirStorageCell powerStorage64m = APItems.PORTABLE_AIR_CELL_64M.get();
-        event.registerItem(Capabilities.EnergyStorage.ITEM,
-                (o, unused) -> new PoweredItemCapabilities(o, powerStorage64m),
+        event.registerItem(Capabilities.Energy.ITEM,
+                (o, access) -> new PoweredItemCapabilities(access, o.getItem(), powerStorage64m),
                 APItems.PORTABLE_AIR_CELL_64M);
         event.registerItem(PNCCapabilities.AIR_HANDLER_ITEM,
                 (o, unused) -> new PortableAirCellItemStackHandler(o),
@@ -136,8 +140,8 @@ public class PortableAirStorageCell extends AbstractPortableCell implements IAir
 
         // 256M
         PortableAirStorageCell powerStorage256m = APItems.PORTABLE_AIR_CELL_256M.get();
-        event.registerItem(Capabilities.EnergyStorage.ITEM,
-                (o, unused) -> new PoweredItemCapabilities(o, powerStorage256m),
+        event.registerItem(Capabilities.Energy.ITEM,
+                (o, access) -> new PoweredItemCapabilities(access, o.getItem(), powerStorage256m),
                 APItems.PORTABLE_AIR_CELL_256M);
         event.registerItem(PNCCapabilities.AIR_HANDLER_ITEM,
                 (o, unused) -> new PortableAirCellItemStackHandler(o),
@@ -172,14 +176,14 @@ public class PortableAirStorageCell extends AbstractPortableCell implements IAir
     }
 
     @Override
-    public ResourceLocation getRecipeId()
+    public Identifier getRecipeId()
     {
         return AppEng.makeId("tools/" + Objects.requireNonNull(getRegistryName()).getPath());
     }
 
     @Override
     @OnlyIn(Dist.CLIENT)
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines,
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines,
                                 TooltipFlag advancedTooltips)
     {
         if (Platform.isClient())
@@ -187,13 +191,13 @@ public class PortableAirStorageCell extends AbstractPortableCell implements IAir
             // 基础容量/使用
             long stored = IAirStorageCell.getStoredAir(stack);
             long used = IAirStorageCell.usedBytes(stored);
-            lines.add(Tooltips.bytesUsed(used, getTotalBytes()));
+            lines.accept(Tooltips.bytesUsed(used, getTotalBytes()));
             // 单类型：0 或 1
             int typesUsed = stored > 0 ? 1 : 0;
-            lines.add(Tooltips.typesUsed(typesUsed, 1));
+            lines.accept(Tooltips.typesUsed(typesUsed, 1));
             IAirHandler handler = stack.getCapability(PNCCapabilities.AIR_HANDLER_ITEM);
             if (handler != null)
-                lines.add(Component.translatable("appliedpneumatics.portable_air_cell.bar", String.format(Locale.ROOT, "%.1f", handler.getPressure())).withStyle(ChatFormatting.DARK_GREEN));
+                lines.accept(Component.translatable("appliedpneumatics.portable_air_cell.bar", String.format(Locale.ROOT, "%.1f", handler.getPressure())).withStyle(ChatFormatting.DARK_GREEN));
         }
     }
 
@@ -254,11 +258,10 @@ public class PortableAirStorageCell extends AbstractPortableCell implements IAir
     }
 
     @Override
-    public void inventoryTick(@NotNull ItemStack stack, @NotNull Level level, @NotNull Entity entity, int slotId, boolean isSelected)
+    public void inventoryTick(@NotNull ItemStack stack, @NotNull ServerLevel level, @NotNull Entity entity, @Nullable EquipmentSlot slot)
     {
-        super.inventoryTick(stack, level, entity, slotId, isSelected);
+        super.inventoryTick(stack, level, entity, slot);
         // 仅服务端执行，且需要安装充气卡与自身还有电
-        if (level.isClientSide) return;
         if (level.getGameTime() % 20 != 0) return;
         if (!(entity instanceof Player player)) return;
         if (!getUpgrades(stack).isInstalled(APItems.CHARGING_CARD)) return;
@@ -274,34 +277,14 @@ public class PortableAirStorageCell extends AbstractPortableCell implements IAir
 
         // 逐个物品尝试充气：主物品栏 + 盔甲栏 + 副手
         // 注意：不对其它便携空气存储单元充气（避免环路/套娃）
-        Iterable<ItemStack> loops = () -> new Iterator<>()
+        List<ItemStack> all = new ArrayList<>();
+        var inv = player.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++)
         {
-            final List<ItemStack> all = new ArrayList<>();
+            all.add(inv.getItem(i));
+        }
 
-            {   // 主物品栏
-                all.addAll(player.getInventory().items);
-                // 盔甲栏
-                all.addAll(player.getInventory().armor);
-                // 副手
-                all.addAll(player.getInventory().offhand);
-            }
-
-            int idx = 0;
-
-            @Override
-            public boolean hasNext()
-            {
-                return idx < all.size();
-            }
-
-            @Override
-            public ItemStack next()
-            {
-                return all.get(idx++);
-            }
-        };
-
-        for (ItemStack other : loops)
+        for (ItemStack other : all)
         {
             if (other.isEmpty()) continue;
             if (other == stack) continue; // 自身

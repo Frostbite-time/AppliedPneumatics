@@ -1,6 +1,7 @@
 package com.wintercogs.appliedpneumatics.common.menu;
 
 import appeng.menu.SlotSemantics;
+import appeng.menu.guisync.ClientActionKey;
 import appeng.menu.guisync.GuiSync;
 import appeng.menu.implementations.UpgradeableMenu;
 import appeng.menu.slot.AppEngSlot;
@@ -17,7 +18,7 @@ import org.jetbrains.annotations.Nullable;
 
 public class MEAmadronProcessStationMenu extends UpgradeableMenu<MEAmadronProcessStationBlockEntity>
 {
-    private static String cancelAllJobsAction = "cancel_all_jobs";
+    private static final ClientActionKey<Void> cancelAllJobsAction = new ClientActionKey<>("cancel_all_jobs");
 
     @GuiSync(10)
     public int latestJobs = 0;

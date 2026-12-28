@@ -10,7 +10,6 @@
   "offer_id": "appliedpneumatics:amadron/emerald_to_air_cell_shell",
   "output": {
     "resource": {
-      "count": 1,
       "id": "appliedpneumatics:air_cell_shell"
     }
   }

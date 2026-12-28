@@ -2,11 +2,10 @@
   "type": "pneumaticcraft:assembly_laser",
   "input": {
     "count": 1,
-    "item": "ae2:certus_quartz_crystal"
+    "ingredient": "ae2:certus_quartz_crystal"
   },
   "program": "laser",
   "result": {
-    "count": 1,
     "id": "ae2:printed_calculation_processor"
   }
 }

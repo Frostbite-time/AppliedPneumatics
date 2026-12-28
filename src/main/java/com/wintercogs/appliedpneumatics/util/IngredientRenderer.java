@@ -1,19 +1,15 @@
 package com.wintercogs.appliedpneumatics.util;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.*;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
+import net.neoforged.neoforge.client.fluid.FluidTintSource;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.NotNull;
-import org.joml.Matrix4f;
 
 
 /**
@@ -27,50 +23,34 @@ public class IngredientRenderer
     /**
      * 为传入的液体画一个标准的16x16的贴图
      */
-    public static void darwFluidAs16WHTiledSprite(@NotNull GuiGraphics guiGraphics, @NotNull Fluid fluid, int posX, int posY)
+    public static void darwFluidAs16WHTiledSprite(@NotNull GuiGraphicsExtractor guiGraphics, @NotNull Fluid fluid, int posX, int posY)
     {
-        IClientFluidTypeExtensions props = IClientFluidTypeExtensions.of(fluid);
-        ResourceLocation still = props.getStillTexture();
-        TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(still);
-
-        if (sprite != null && sprite.atlasLocation() != MissingTextureAtlasSprite.getLocation())
-        {
-            int tint = IClientFluidTypeExtensions.of(fluid).getTintColor();
-            // 复用项目现有的绘制工具
-            drawTiledSprite(guiGraphics, 16, 16, tint, 16, sprite, posX, posY);
-        }
+        FluidModel model = Minecraft.getInstance().getModelManager().getFluidStateModelSet().get(fluid.defaultFluidState());
+        TextureAtlasSprite sprite = model.stillMaterial().sprite();
+        FluidTintSource tintSource = model.fluidTintSource();
+        int tint = tintSource != null ? tintSource.colorAsStack(new FluidStack(fluid, 1)) : -1;
+        drawTiledSprite(guiGraphics, 16, 16, tint, 16, sprite, posX, posY);
     }
 
     /**
      * 为传入的液体画一个标准的16x16的贴图
      */
-    public static void darwFluidAs16WHTiledSprite(@NotNull GuiGraphics guiGraphics, @NotNull FluidStack fluidStack, int posX, int posY)
+    public static void darwFluidAs16WHTiledSprite(@NotNull GuiGraphicsExtractor guiGraphics, @NotNull FluidStack fluidStack, int posX, int posY)
     {
         if (!fluidStack.isEmpty())
         {
             Fluid fluid = fluidStack.getFluid();
-            IClientFluidTypeExtensions props = IClientFluidTypeExtensions.of(fluid);
-            ResourceLocation still = props.getStillTexture(fluidStack);
-            TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(still);
-
-            if (sprite != null && sprite.atlasLocation() != MissingTextureAtlasSprite.getLocation())
-            {
-                int tint = IClientFluidTypeExtensions.of(fluid).getTintColor();
-                // 复用项目现有的绘制工具
-                drawTiledSprite(guiGraphics, 16, 16, tint, 16, sprite, posX, posY);
-            }
+            FluidModel model = Minecraft.getInstance().getModelManager().getFluidStateModelSet().get(fluid.defaultFluidState());
+            TextureAtlasSprite sprite = model.stillMaterial().sprite();
+            FluidTintSource tintSource = model.fluidTintSource();
+            int tint = tintSource != null ? tintSource.colorAsStack(fluidStack) : -1;
+            drawTiledSprite(guiGraphics, 16, 16, tint, 16, sprite, posX, posY);
         }
     }
 
-    public static void drawTiledSprite(GuiGraphics guiGraphics, final int tiledWidth, final int tiledHeight, int color, long scaledAmount, TextureAtlasSprite sprite, int posX, int posY)
+    public static void drawTiledSprite(GuiGraphicsExtractor guiGraphics, final int tiledWidth, final int tiledHeight, int color, long scaledAmount, TextureAtlasSprite sprite, int posX, int posY)
     {
-
-        RenderSystem.enableBlend();
-
-
-        RenderSystem.setShaderTexture(0, sprite.atlasLocation());
-        Matrix4f matrix = guiGraphics.pose().last().pose();
-        setGLColorFromInt(color);
+        int argb = ARGB.opaque(color);
 
         final int xTileCount = tiledWidth / TEXTURE_SIZE;
         final int xRemainder = tiledWidth - (xTileCount * TEXTURE_SIZE);
@@ -89,47 +69,20 @@ public class IngredientRenderer
                 int y = yStart - ((yTile + 1) * TEXTURE_SIZE);
                 if (width > 0 && height > 0)
                 {
-                    long maskTop = TEXTURE_SIZE - height;
+                    int maskTop = (int) (TEXTURE_SIZE - height);
                     int maskRight = TEXTURE_SIZE - width;
-
-                    drawTextureWithMasking(matrix, x, y, sprite, maskTop, maskRight, 100);
+                    if (maskTop > 0 || maskRight > 0)
+                    {
+                        guiGraphics.enableScissor(x, y + maskTop, x + width, y + TEXTURE_SIZE);
+                        guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, TEXTURE_SIZE, TEXTURE_SIZE, argb);
+                        guiGraphics.disableScissor();
+                    }
+                    else
+                    {
+                        guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, TEXTURE_SIZE, TEXTURE_SIZE, argb);
+                    }
                 }
             }
         }
-
-        RenderSystem.setShaderColor(1, 1, 1, 1);
-        RenderSystem.disableBlend();
-
-    }
-
-    private static void setGLColorFromInt(int color)
-    {
-        float red = ((color >> 16) & 255) / 255f;
-        float green = ((color >> 8) & 255) / 255f;
-        float blue = (color & 255) / 255f;
-        //float alpha = ((color >> 24) & 0xFF) / 255F;
-        float alpha = 1;
-
-        RenderSystem.setShaderColor(red, green, blue, alpha);
-    }
-
-    private static void drawTextureWithMasking(Matrix4f matrix, float xCoord, float yCoord, TextureAtlasSprite textureSprite, long maskTop, long maskRight, float zLevel)
-    {
-        float uMin = textureSprite.getU0();
-        float uMax = textureSprite.getU1();
-        float vMin = textureSprite.getV0();
-        float vMax = textureSprite.getV1();
-        uMax = uMax - (maskRight / 16F * (uMax - uMin));
-        vMax = vMax - (maskTop / 16F * (vMax - vMin));
-
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-
-        Tesselator tesselator = Tesselator.getInstance();
-        BufferBuilder bufferBuilder = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        bufferBuilder.addVertex(matrix, xCoord, yCoord + 16, zLevel).setUv(uMin, vMax);
-        bufferBuilder.addVertex(matrix, xCoord + 16 - maskRight, yCoord + 16, zLevel).setUv(uMax, vMax);
-        bufferBuilder.addVertex(matrix, xCoord + 16 - maskRight, yCoord + maskTop, zLevel).setUv(uMax, vMin);
-        bufferBuilder.addVertex(matrix, xCoord, yCoord + maskTop, zLevel).setUv(uMin, vMin);
-        BufferUploader.drawWithShader(bufferBuilder.buildOrThrow());
     }
 }

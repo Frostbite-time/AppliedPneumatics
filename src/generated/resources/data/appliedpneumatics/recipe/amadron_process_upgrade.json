@@ -8,15 +8,10 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "appliedpneumatics:me_amadron_extended_process_station"
-    },
-    {
-      "tag": "c:ingots"
-    }
+    "appliedpneumatics:me_amadron_extended_process_station",
+    "#c:ingots"
   ],
   "result": {
-    "count": 1,
     "id": "appliedpneumatics:amadron_process_upgrade"
   }
 }

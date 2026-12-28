@@ -2,15 +2,10 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "ae2:advanced_card"
-    },
-    {
-      "item": "pneumaticcraft:volume_upgrade"
-    }
+    "ae2:advanced_card",
+    "pneumaticcraft:volume_upgrade"
   ],
   "result": {
-    "count": 1,
     "id": "appliedpneumatics:volume_card"
   }
 }

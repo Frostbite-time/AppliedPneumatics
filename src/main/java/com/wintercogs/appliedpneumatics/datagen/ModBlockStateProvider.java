@@ -1,32 +1,36 @@
 package com.wintercogs.appliedpneumatics.datagen;
 
+import appeng.datagen.providers.models.ModelSubProvider;
+import appeng.datagen.providers.models.PartModelOutput;
 import com.wintercogs.appliedpneumatics.AppliedPneumatics;
 import com.wintercogs.appliedpneumatics.common.init.APBlockStates;
 import com.wintercogs.appliedpneumatics.common.init.APBlocks;
+import net.minecraft.client.data.models.BlockModelGenerators;
+import net.minecraft.client.data.models.ItemModelGenerators;
+import net.minecraft.client.data.models.MultiVariant;
+import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
+import net.minecraft.client.data.models.blockstates.PropertyDispatch;
+import net.minecraft.client.data.models.model.ModelTemplates;
+import net.minecraft.client.data.models.model.TextureMapping;
+import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.data.PackOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
-import net.neoforged.neoforge.client.model.generators.BlockStateProvider;
-import net.neoforged.neoforge.client.model.generators.ConfiguredModel;
-import net.neoforged.neoforge.client.model.generators.ModelFile;
-import net.neoforged.neoforge.client.model.generators.VariantBlockStateBuilder;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import net.neoforged.neoforge.registries.DeferredBlock;
 
 
-public class ModBlockStateProvider extends BlockStateProvider
+public class ModBlockStateProvider extends ModelSubProvider
 {
 
-    public ModBlockStateProvider(PackOutput output, ExistingFileHelper exFileHelper)
+    public ModBlockStateProvider(BlockModelGenerators blockModels, ItemModelGenerators itemModels, PartModelOutput partModels)
     {
-        super(output, AppliedPneumatics.MODID, exFileHelper);
+        super(blockModels, itemModels, partModels);
     }
 
     @Override
-    protected void registerStatesAndModels()
+    protected void register()
     {
         blockWithItem(APBlocks.ME_PRESSURE_INTERFACE_BLOCK);
         cubeAllPerState(APBlocks.ME_TEMPERATURE_INTERFACE, APBlockStates.TEMP_STATE);
@@ -36,14 +40,14 @@ public class ModBlockStateProvider extends BlockStateProvider
 
     private void blockWithItem(DeferredBlock<?> deferredBlock)
     {
-        simpleBlockWithItem(deferredBlock.get(), cubeAll(deferredBlock.get()));
+        blockModels.createTrivialCube(deferredBlock.get());
     }
 
     /**
      * 为某个方块的枚举属性生成：
      * - blockstates/<id>.json（每个取值一个 variant）
      * - models/block/<id>/<state>.json（cube_all）
-     * - models/item/<id>.json（指向默认状态对应的 block 模型）
+     * - items/<id>.json（指向默认状态对应的 block 模型）
      * <p>
      * 贴图路径：textures/block/<id>/<state>.png
      */
@@ -58,26 +62,28 @@ public class ModBlockStateProvider extends BlockStateProvider
             throw new IllegalArgumentException("Block " + block + " does not contain property " + prop.getName());
         }
 
-        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
-        VariantBlockStateBuilder builder = getVariantBuilder(block);
+        Identifier id = BuiltInRegistries.BLOCK.getKey(block);
+        PropertyDispatch.C1<MultiVariant, E> dispatch = PropertyDispatch.initial(prop);
 
         E defaultVal = block.defaultBlockState().getValue(prop);
-        ModelFile defaultModel = null;
+        Identifier defaultModel = null;
 
         for (E value : prop.getPossibleValues())
         {
             String state = value.getSerializedName();
-            String name = id.getPath() + "/" + state; // 模型 ID（注意：不带 "block/" 前缀）
-            // 方块模型：models/block/<name>.json，纹理：textures/block/<name>.png
-            ModelFile model = models().cubeAll(name, modLoc("block/" + name));
+            Identifier modelId = AppliedPneumatics.makeId("block/" + id.getPath() + "/" + state);
+            // 方块模型：models/block/<id>/<state>.json，纹理：textures/block/<id>/<state>.png
+            ModelTemplates.CUBE_ALL.create(modelId, TextureMapping.cube(new Material(modelId)), modelOutput);
 
-            builder.partialState().with(prop, value).addModels(new ConfiguredModel(model));
+            dispatch.select(value, BlockModelGenerators.plainVariant(modelId));
 
-            if (value == defaultVal) defaultModel = model;         // 记住默认状态的模型
+            if (value == defaultVal) defaultModel = modelId;         // 记住默认状态的模型
         }
 
+        blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(dispatch));
+
         // 物品模型指向默认方块模型
-        simpleBlockItem(block, defaultModel);
+        blockModels.registerSimpleItemModel(block, defaultModel);
     }
 
 }

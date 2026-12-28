@@ -16,14 +16,15 @@ import appeng.util.InteractionUtil;
 import appeng.util.Platform;
 import com.wintercogs.appliedpneumatics.common.me.keys.AirKey;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
@@ -32,6 +33,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 public class AirStorageCell extends Item implements ICellWorkbenchItem, IAirStorageCell
 {
@@ -57,7 +59,8 @@ public class AirStorageCell extends Item implements ICellWorkbenchItem, IAirStor
     @Override
     public void appendHoverText(@NotNull ItemStack stack,
                                 @NotNull TooltipContext context,
-                                @NotNull List<Component> lines,
+                                @NotNull TooltipDisplay display,
+                                @NotNull Consumer<Component> lines,
                                 @NotNull TooltipFlag advancedTooltips)
     {
         if (Platform.isClient())
@@ -65,10 +68,10 @@ public class AirStorageCell extends Item implements ICellWorkbenchItem, IAirStor
             // 基础容量/使用
             long stored = IAirStorageCell.getStoredAir(stack);
             long used = IAirStorageCell.usedBytes(stored);
-            lines.add(Tooltips.bytesUsed(used, getTotalBytes()));
+            lines.accept(Tooltips.bytesUsed(used, getTotalBytes()));
             // 单类型：0 或 1
             int typesUsed = stored > 0 ? 1 : 0;
-            lines.add(Tooltips.typesUsed(typesUsed, 1));
+            lines.accept(Tooltips.typesUsed(typesUsed, 1));
         }
     }
 
@@ -131,14 +134,16 @@ public class AirStorageCell extends Item implements ICellWorkbenchItem, IAirStor
 
 
     @Override
-    public @NotNull InteractionResultHolder<ItemStack> use(@NotNull Level level, @NotNull Player player, @NotNull InteractionHand hand)
+    public @NotNull InteractionResult use(@NotNull Level level, @NotNull Player player, @NotNull InteractionHand hand)
     {
-        this.disassembleDrive(player.getItemInHand(hand), level, player);
-        return new InteractionResultHolder<>(InteractionResult.sidedSuccess(level.isClientSide()),
-                player.getItemInHand(hand));
+        if (level instanceof ServerLevel serverLevel)
+        {
+            this.disassembleDrive(player.getItemInHand(hand), serverLevel, player);
+        }
+        return InteractionResult.SUCCESS;
     }
 
-    private boolean disassembleDrive(ItemStack stack, Level level, Player player)
+    private boolean disassembleDrive(ItemStack stack, ServerLevel level, Player player)
     {
         if (!InteractionUtil.isInAlternateUseMode(player))
         {
@@ -152,7 +157,7 @@ public class AirStorageCell extends Item implements ICellWorkbenchItem, IAirStor
         }
 
         var playerInventory = player.getInventory();
-        if (playerInventory.getSelected() != stack)
+        if (playerInventory.getSelectedItem() != stack)
         {
             return false;
         }
@@ -160,11 +165,11 @@ public class AirStorageCell extends Item implements ICellWorkbenchItem, IAirStor
         var inv = StorageCells.getCellInventory(stack, null);
         if (inv != null && !inv.getAvailableStacks().isEmpty())
         {
-            player.displayClientMessage(PlayerMessages.OnlyEmptyCellsCanBeDisassembled.text(), true);
+            player.sendOverlayMessage(PlayerMessages.OnlyEmptyCellsCanBeDisassembled.text());
             return false;
         }
 
-        playerInventory.setItem(playerInventory.selected, ItemStack.EMPTY);
+        playerInventory.setItem(playerInventory.getSelectedSlot(), ItemStack.EMPTY);
 
         for (var disassembledStack : disassembledStacks)
         {
@@ -179,8 +184,9 @@ public class AirStorageCell extends Item implements ICellWorkbenchItem, IAirStor
     @Override
     public @NotNull InteractionResult onItemUseFirst(@NotNull ItemStack stack, UseOnContext context)
     {
-        return this.disassembleDrive(stack, context.getLevel(), context.getPlayer())
-                ? InteractionResult.sidedSuccess(context.getLevel().isClientSide())
+        return context.getLevel() instanceof ServerLevel serverLevel
+                && this.disassembleDrive(stack, serverLevel, context.getPlayer())
+                ? InteractionResult.SUCCESS
                 : InteractionResult.PASS;
     }
 }

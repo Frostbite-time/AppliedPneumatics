@@ -2,7 +2,7 @@
   "type": "pneumaticcraft:assembly_laser",
   "input": {
     "count": 1,
-    "item": "minecraft:tnt"
+    "ingredient": "minecraft:tnt"
   },
   "program": "laser",
   "result": {

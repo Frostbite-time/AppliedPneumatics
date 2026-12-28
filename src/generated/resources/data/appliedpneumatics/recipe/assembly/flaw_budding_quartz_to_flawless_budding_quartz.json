@@ -2,11 +2,10 @@
   "type": "pneumaticcraft:assembly_laser",
   "input": {
     "count": 64,
-    "item": "ae2:flawed_budding_quartz"
+    "ingredient": "ae2:flawed_budding_quartz"
   },
   "program": "laser",
   "result": {
-    "count": 1,
     "id": "ae2:flawless_budding_quartz"
   }
 }

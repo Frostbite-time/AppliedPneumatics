@@ -2,11 +2,10 @@
   "type": "pneumaticcraft:assembly_laser",
   "input": {
     "count": 1,
-    "item": "ae2:not_so_mysterious_cube"
+    "ingredient": "ae2:not_so_mysterious_cube"
   },
   "program": "laser",
   "result": {
-    "count": 1,
     "id": "ae2:mysterious_cube"
   }
 }

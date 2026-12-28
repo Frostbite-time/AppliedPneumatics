@@ -1,27 +1,41 @@
 package com.wintercogs.appliedpneumatics.datagen;
 
+import appeng.client.api.model.parts.StaticPartModel;
+import appeng.client.item.PortableCellColorTintSource;
+import appeng.client.item.StorageCellStateTintSource;
+import appeng.client.model.P2PFrequencyPartModel;
+import appeng.client.model.StatusIndicatorPartModel;
+import appeng.core.AppEng;
+import appeng.datagen.providers.models.ModelSubProvider;
+import appeng.datagen.providers.models.PartModelOutput;
 import com.wintercogs.appliedpneumatics.AppliedPneumatics;
 import com.wintercogs.appliedpneumatics.common.init.APItems;
+import net.minecraft.client.data.models.BlockModelGenerators;
+import net.minecraft.client.data.models.ItemModelGenerators;
+import net.minecraft.client.data.models.model.ItemModelUtils;
+import net.minecraft.client.data.models.model.ModelTemplate;
+import net.minecraft.client.data.models.model.ModelTemplates;
+import net.minecraft.client.data.models.model.TextureMapping;
+import net.minecraft.client.data.models.model.TextureSlot;
+import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.data.PackOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.ItemLike;
-import net.neoforged.neoforge.client.model.generators.ItemModelBuilder;
-import net.neoforged.neoforge.client.model.generators.ItemModelProvider;
-import net.neoforged.neoforge.client.model.generators.ModelProvider;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
 
-public class ModItemModelProvider extends ItemModelProvider
+public class ModItemModelProvider extends ModelSubProvider
 {
+    private static final TextureSlot LAYER3 = TextureSlot.create("layer3");
+    private static final ModelTemplate FOUR_LAYERED_ITEM = ModelTemplates.createItem(
+            "generated", TextureSlot.LAYER0, TextureSlot.LAYER1, TextureSlot.LAYER2, LAYER3);
 
-    public ModItemModelProvider(PackOutput output, ExistingFileHelper existingFileHelper)
+    public ModItemModelProvider(BlockModelGenerators blockModels, ItemModelGenerators itemModels, PartModelOutput partModels)
     {
-        super(output, AppliedPneumatics.MODID, existingFileHelper);
+        super(blockModels, itemModels, partModels);
     }
 
     @Override
-    protected void registerModels()
+    protected void register()
     {
         cellWithOwnBaseAndAeLed(APItems.AIR_CELL_1K.get());
         cellWithOwnBaseAndAeLed(APItems.AIR_CELL_4K.get());
@@ -52,55 +66,67 @@ public class ModItemModelProvider extends ItemModelProvider
         basicItem(APItems.AIR_CELL_SHELL.get());
         basicItem(APItems.MEGA_AIR_CELL_SHELL.get());
         basicItem(APItems.AMADRON_PROCESS_UPGRADE.get());
+
+        p2pTunnel(APItems.AIR_P2P_TUNEL, "part/p2p/p2p_tunnel_air");
+        p2pTunnel(APItems.HEAT_P2P_TUNEL, "part/p2p/p2p_tunnel_heat");
+    }
+
+    private void basicItem(Item item)
+    {
+        itemModels.generateFlatItem(item, ModelTemplates.FLAT_ITEM);
     }
 
     /**
      * 生成便携气体单元的模型
      *
      * @param item    物品
-     * @param housing layer0 纹理（通常用你自己的）
-     * @param side    layer3 纹理（可能来自 ae2/megacells）
+     * @param housing layer2 纹理
+     * @param side    layer3 纹理
      */
-    protected ItemModelBuilder portableCell(ItemLike item, String housing, String side)
+    protected void portableCell(ItemLike item, String housing, String side)
     {
-        // 让 EFH 放行校验
-        allowExternalTexture(housing);
-        allowExternalTexture(side);
+        TextureMapping mapping = new TextureMapping()
+                .put(TextureSlot.LAYER0, new Material(AppliedPneumatics.makeId("item/led/portable_cell_screen")))
+                .put(TextureSlot.LAYER1, new Material(AppliedPneumatics.makeId("item/led/portable_cell_led")))
+                .put(TextureSlot.LAYER2, new Material(Identifier.parse(housing)))
+                .put(LAYER3, new Material(Identifier.parse(side)));
 
-        return withExistingParent(getItemName(item), mcLoc("item/generated"))
-                .texture("layer0", "appliedpneumatics:item/led/portable_cell_screen")
-                .texture("layer1", "appliedpneumatics:item/led/portable_cell_led")
-                .texture("layer2", housing)
-                .texture("layer3", side);
+        Identifier modelId = FOUR_LAYERED_ITEM.create(item.asItem(), mapping, modelOutput);
+        itemModels.itemModelOutput.accept(
+                item.asItem(),
+                ItemModelUtils.tintedModel(modelId, new PortableCellColorTintSource(), new StorageCellStateTintSource())
+        );
     }
-
-    private String getItemName(ItemLike item)
-    {
-        return BuiltInRegistries.ITEM.getKey(item.asItem()).getPath();
-    }
-
-    /**
-     * 把非本模组命名空间的纹理标记为“已生成”，从而绕过存在性校验
-     */
-    private void allowExternalTexture(String path)
-    {
-        ResourceLocation rl = ResourceLocation.parse(path);
-        if (!rl.getNamespace().equals(AppliedPneumatics.MODID))
-        {
-            this.existingFileHelper.trackGenerated(rl, ModelProvider.TEXTURE);
-        }
-    }
-
 
     // 快速注册带led灯状态的存储元件模型
-    public ItemModelBuilder cellWithOwnBaseAndAeLed(Item item)
+    public void cellWithOwnBaseAndAeLed(Item item)
     {
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
-        var base = modLoc("item/" + id.getPath());
+        Identifier id = BuiltInRegistries.ITEM.getKey(item);
+        TextureMapping mapping = TextureMapping.layered(
+                new Material(AppliedPneumatics.makeId("item/" + id.getPath())),
+                new Material(AppliedPneumatics.makeId("item/led/storage_cell_led"))
+        );
+        Identifier modelId = ModelTemplates.TWO_LAYERED_ITEM.create(item, mapping, modelOutput);
+        itemModels.itemModelOutput.accept(
+                item,
+                ItemModelUtils.tintedModel(modelId, ItemModelUtils.constantTint(-1), new StorageCellStateTintSource())
+        );
+    }
 
-        return withExistingParent(id.getPath(), mcLoc("item/generated"))
-                .texture("layer0", base)
-                .texture("layer1", "appliedpneumatics:item/led/storage_cell_led");
+    private void p2pTunnel(ItemLike item, String partModelPath)
+    {
+        Identifier itemId = BuiltInRegistries.ITEM.getKey(item.asItem());
+        blockModels.registerSimpleItemModel(item.asItem(), itemId.withPrefix("item/"));
+        partModels.composite(
+                item,
+                new StaticPartModel.Unbaked(AppliedPneumatics.makeId(partModelPath)),
+                new P2PFrequencyPartModel.Unbaked(),
+                new StatusIndicatorPartModel.Unbaked(
+                        AppEng.makeId("part/p2p_tunnel_status_has_channel"),
+                        AppEng.makeId("part/p2p_tunnel_status_on"),
+                        AppEng.makeId("part/p2p_tunnel_status_off")
+                )
+        );
     }
 
 }

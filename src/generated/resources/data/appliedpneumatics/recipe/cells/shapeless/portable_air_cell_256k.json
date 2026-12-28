@@ -2,21 +2,12 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "ae2:cell_component_256k"
-    },
-    {
-      "item": "ae2:chest"
-    },
-    {
-      "item": "ae2:energy_cell"
-    },
-    {
-      "item": "appliedpneumatics:air_cell_shell"
-    }
+    "ae2:cell_component_256k",
+    "ae2:me_chest",
+    "ae2:energy_cell",
+    "appliedpneumatics:air_cell_shell"
   ],
   "result": {
-    "count": 1,
     "id": "appliedpneumatics:portable_air_cell_256k"
   }
 }

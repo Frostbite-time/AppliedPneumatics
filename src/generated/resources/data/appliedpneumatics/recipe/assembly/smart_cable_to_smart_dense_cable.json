@@ -2,7 +2,7 @@
   "type": "pneumaticcraft:assembly_laser",
   "input": {
     "count": 16,
-    "item": "ae2:fluix_smart_cable"
+    "ingredient": "ae2:fluix_smart_cable"
   },
   "program": "laser",
   "result": {

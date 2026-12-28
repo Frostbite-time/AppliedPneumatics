@@ -1,29 +1,33 @@
 package com.wintercogs.appliedpneumatics.client.me.render;
 
-import appeng.api.client.AEKeyRenderHandler;
-import com.mojang.blaze3d.systems.RenderSystem;
+import appeng.client.api.AEKeyRenderer;
+import appeng.util.Platform;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.wintercogs.appliedpneumatics.common.me.keys.AirKey;
 import com.wintercogs.appliedpneumatics.common.me.keys.types.AirKeyType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class AirKeyRenderHandler implements AEKeyRenderHandler<AirKey>
+public class AirKeyRenderHandler implements AEKeyRenderer<AirKey, AirKeyRenderHandler.RenderState>
 {
+    public static final class RenderState
+    {
+    }
     /**
      * PNC 空气粒子整图 32×32
      */
-    private static final ResourceLocation AIR_PARTICLE_TEX =
-            ResourceLocation.fromNamespaceAndPath("pneumaticcraft", "textures/particle/air_particle.png");
+    private static final Identifier AIR_PARTICLE_TEX =
+            Identifier.fromNamespaceAndPath("pneumaticcraft", "textures/particle/air_particle.png");
 
     /**
      * 槽位尺寸
@@ -52,7 +56,7 @@ public class AirKeyRenderHandler implements AEKeyRenderHandler<AirKey>
     private final Emitter sharedEmitter = new Emitter();
 
     @Override
-    public void drawInGui(Minecraft mc, GuiGraphics gg, int x, int y, AirKey key)
+    public void drawInGui(Minecraft mc, GuiGraphicsExtractor gg, int x, int y, AirKey key)
     {
         Level level = mc.level;
         if (level == null) return;
@@ -62,35 +66,46 @@ public class AirKeyRenderHandler implements AEKeyRenderHandler<AirKey>
         final float partial = (mc.getFrameTimeNs() / 1_000_000_000f) * 20f;
         final float nowT = gameTime + partial;
 
-        // 渲染状态
-        RenderSystem.enableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        RenderSystem.setShaderTexture(0, AIR_PARTICLE_TEX);
-
         // 全局仅按 tick 发射一次
         sharedEmitter.tickAndSpawn(level, gameTime);
 
-        gg.pose().pushPose();
-        gg.pose().translate(0, 0, Z_LAYER);
         // 用同一套粒子，在本槽位位置进行偏移渲染
         sharedEmitter.drawAt(gg, nowT, x, y);
-        gg.pose().popPose();
-
-        gg.flush();
-        RenderSystem.setShaderColor(1, 1, 1, 1);
-        RenderSystem.disableBlend();
     }
 
     @Override
-    public void drawOnBlockFace(PoseStack poseStack, MultiBufferSource buffers, AirKey what, float scale, int combinedLight, Level level)
+    public Class<RenderState> stateClass()
     {
-
+        return RenderState.class;
     }
 
     @Override
-    public Component getDisplayName(AirKey stack)
+    public RenderState createState()
     {
-        return AirKeyType.NAME;
+        return new RenderState();
+    }
+
+    @Override
+    public void extract(RenderState state, AirKey what, Level level, int light)
+    {
+    }
+
+    @Override
+    public void submit(PoseStack poseStack, RenderState state, SubmitNodeCollector collector, int light)
+    {
+    }
+
+    @Override
+    public List<Component> getTooltip(AirKey stack)
+    {
+        List<Component> tooltip = new ArrayList<>();
+        tooltip.add(AirKeyType.NAME);
+        String modName = Platform.formatModName(stack.getModId());
+        if (!tooltip.getLast().getString().equals(modName))
+        {
+            tooltip.add(Component.literal(modName));
+        }
+        return tooltip;
     }
 
     // 内部工具-------------------------------------------------------------------------------------------------
@@ -121,7 +136,8 @@ public class AirKeyRenderHandler implements AEKeyRenderHandler<AirKey>
             if (lastEmitTick == gameTime) return;
             lastEmitTick = gameTime;
 
-            final int count = Mth.nextInt(level.random, EMIT_MIN, EMIT_MAX);
+            var random = level.getRandom();
+            final int count = Mth.nextInt(random, EMIT_MIN, EMIT_MAX);
 
             // 规范槽位中心（不含偏移）
             final float centerX = SLOT_SIZE / 2f;
@@ -130,7 +146,7 @@ public class AirKeyRenderHandler implements AEKeyRenderHandler<AirKey>
             for (int i = 0; i < count; i++)
             {
                 // 随机方向单位向量（均匀 0..2π）
-                final float angle = level.random.nextFloat() * (float) (Math.PI * 2.0);
+                final float angle = random.nextFloat() * (float) (Math.PI * 2.0);
                 float dirX = Mth.cos(angle);
                 float dirY = Mth.sin(angle);
                 final float len = Mth.sqrt(dirX * dirX + dirY * dirY);
@@ -142,7 +158,7 @@ public class AirKeyRenderHandler implements AEKeyRenderHandler<AirKey>
 
                 // 粒子屏幕尺寸（整图缩放）
                 final int screenSize = Mth.clamp(
-                        BASE_SCREEN_SIZE + Mth.nextInt(level.random, -SIZE_JITTER_PX, SIZE_JITTER_PX),
+                        BASE_SCREEN_SIZE + Mth.nextInt(random, -SIZE_JITTER_PX, SIZE_JITTER_PX),
                         1, SLOT_SIZE
                 );
 
@@ -151,7 +167,7 @@ public class AirKeyRenderHandler implements AEKeyRenderHandler<AirKey>
                 final float yStart = centerY - screenSize / 2f;
 
                 // 速度（px/tick）
-                final float speed = SPEED_PX_PER_TICK * (0.9f + 0.2f * level.random.nextFloat()); // ±10%
+                final float speed = SPEED_PX_PER_TICK * (0.9f + 0.2f * random.nextFloat()); // ±10%
                 final float vx = dirX * speed;
                 final float vy = dirY * speed;
 
@@ -177,7 +193,7 @@ public class AirKeyRenderHandler implements AEKeyRenderHandler<AirKey>
                 final float life = Math.min(timeToEdge, MAX_TICKS_LIFE);
 
                 // 轻微抖动
-                final float spawnPhase = level.random.nextFloat() * 0.1f;
+                final float spawnPhase = random.nextFloat() * 0.1f;
 
                 particles.add(new P(xStart, yStart, vx, vy, gameTime - spawnPhase, life, screenSize));
             }
@@ -186,7 +202,7 @@ public class AirKeyRenderHandler implements AEKeyRenderHandler<AirKey>
         /**
          * 绘制到指定槽位：把规范槽位坐标整体加上 (offsetX, offsetY) 偏移
          */
-        void drawAt(GuiGraphics gg, float nowT, int offsetX, int offsetY)
+        void drawAt(GuiGraphicsExtractor gg, float nowT, int offsetX, int offsetY)
         {
             final int texW = 32, texH = 32; // 源纹理大小（像素）
 
@@ -220,21 +236,20 @@ public class AirKeyRenderHandler implements AEKeyRenderHandler<AirKey>
                         : START_ALPHA * (1.0f - (t - 0.15f) / 0.85f);
                 alpha = Mth.clamp(alpha, 0f, 1f);
 
-                RenderSystem.setShaderTexture(0, AIR_PARTICLE_TEX);
-                RenderSystem.setShaderColor(1f, 1f, 1f, alpha);
+                int color = ARGB.white(alpha);
 
                 // 这里把规范槽位坐标平移到 (offsetX, offsetY)
                 gg.blit(
+                        RenderPipelines.GUI_TEXTURED,
                         AIR_PARTICLE_TEX,
                         (int) (offsetX + posX), (int) (offsetY + posY),
-                        p.screenSize, p.screenSize,
                         0f, 0f,
+                        p.screenSize, p.screenSize,
                         texW, texH,
-                        texW, texH
+                        texW, texH,
+                        color
                 );
             }
-
-            RenderSystem.setShaderColor(1, 1, 1, 1);
         }
     }
 
