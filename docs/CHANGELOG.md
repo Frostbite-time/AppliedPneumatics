@@ -1,3 +1,3 @@
-* Adjusted chained Assembly Chamber recipes to prevent unintended multi-step processing (Glass Cable to Smart Cable changed to 8 → 8; Budding Certus Quartz and Entroized Fluix Budding repair recipes changed to 2 → 1, except 64 Flawed → 1 Flawless), and updated the GuideME documentation accordingly.
-* Updated Russian translation (`ru_ru.json`, thanks to @Argonas24 in PR #8).
-* Updated dependencies and verified compatibility with the latest NeoForge, AE2, and PneumaticCraft versions.
+* Ported Applied Pneumatics to Minecraft 26.1.2 (NeoForge, Java 25), adapted for AE2 26.1.x, PneumaticCraft: Repressurized 26.1.2.x, ExtendedAE 26.1.x, and the NeoForge Transfer API.
+* Includes all 1.0.10 updates: adjusted chained Assembly Chamber recipes (Glass Cable to Smart Cable 8 → 8; Budding Certus Quartz and Entroized Fluix Budding repair recipes 2 → 1, except 64 Flawed → 1 Flawless) with updated GuideME docs, and updated Russian translation (`ru_ru.json`, thanks to @Argonas24 in PR #8).
+* Note: MEGA Air Storage Cell recipes are temporarily disabled until MEGA Cells is released for Minecraft 26.1.2 (items remain registered).
