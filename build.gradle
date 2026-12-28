@@ -21,19 +21,19 @@ repositories {
     mavenCentral()
     mavenLocal()
     maven {
-        url "https://cursemaven.com"
-    }
-    maven {
-        name = "Modrinth"
-        url = "https://api.modrinth.com/maven"
+        name = "CurseMaven"
+        url = "https://cursemaven.com"
+        content {
+            includeGroup "curse.maven"
+        }
     }
     maven {
         // location of the maven that hosts JEI files
-        name = "Progwml6 maven"
-        url = "https://dvs1.progwml6.com/files/maven/"
+        name = "BlameJared"
+        url = "https://maven.blamejared.com"
     }
     maven {
-        // location of a maven mirror for JEI files, as a fallback
+        // location of the maven that hosts PneumaticCraft and mirrors JEI files
         name = "ModMaven"
         url = "https://modmaven.dev"
     }
@@ -131,16 +131,16 @@ configurations {
 
 dependencies {
     // JEI仅运行，方便看配方
-    localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:19.22.1.316"
+    localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:19.76.1.484"
     // AE依赖
     implementation "org.appliedenergistics:appliedenergistics2:${ae2_version}"
     // 气动工艺
-    implementation "curse.maven:pneumaticcraft-repressurized-281849:6817362"
-    // Mage存储元件
-    implementation "curse.maven:mega-cells-622112:6853076"
-    // EAE联动
-    implementation "curse.maven:ex-pattern-provider-892005:7356474"
-    implementation "curse.maven:glodium-957920:5821676"
+    implementation "me.desht.pneumaticcraft:pneumaticcraft-repressurized:8.2.24+mc1.21.1"
+    // MEGA存储元件
+    implementation "curse.maven:mega-cells-622112:7952621"
+    // EAE联动 & Glodium
+    implementation "curse.maven:ex-pattern-provider-892005:9884657"
+    implementation "io.github.glodblock:Glodium:1.21-2.2-neoforge"
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.
