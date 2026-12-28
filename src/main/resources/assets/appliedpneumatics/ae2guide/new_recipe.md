@@ -22,10 +22,10 @@ navigation:
 - 1 Singularity -> 99 Emeralds
 
 ## Assembly Chamber
-- 16 Glass Cables -> 16 Smart Cables
+- 8 Glass Cables -> 8 Smart Cables
 - 16 Smart Cables -> 8 Dense Smart Cables
-- 1 Damaged Certus Quartz Monocrystal -> 1 Cracked Certus Quartz Monocrystal
-- 1 Cracked Certus Quartz Monocrystal -> 1 Flawed Certus Quartz Monocrystal
+- 2 Damaged Certus Quartz Monocrystal -> 1 Cracked Certus Quartz Monocrystal
+- 2 Cracked Certus Quartz Monocrystal -> 1 Flawed Certus Quartz Monocrystal
 - 64 Flawed Certus Quartz Monocrystal -> 1 Flawless Certus Quartz Monocrystal
 - 8 Energy Cells -> 1 Dense Energy Cell
 - 1 Not-So-Mysterious Block -> 1 Mysterious Block
@@ -37,6 +37,6 @@ navigation:
 - 1 Silicon -> 1 Printed Silicon
 
 ## Assembly Chamber - EAE Integration
-- 1 Almost Unentropized Fluix Monocrystal -> 1 Half Entropized Fluix Monocrystal
-- 1 Half Entropized Fluix Monocrystal -> 1 Mostly Entropized Fluix Monocrystal
-- 1 Mostly Entropized Fluix Monocrystal -> 1 Fully Entropized Fluix Monocrystal
+- 2 Almost Unentropized Fluix Monocrystal -> 1 Half Entropized Fluix Monocrystal
+- 2 Half Entropized Fluix Monocrystal -> 1 Mostly Entropized Fluix Monocrystal
+- 2 Mostly Entropized Fluix Monocrystal -> 1 Fully Entropized Fluix Monocrystal

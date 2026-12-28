@@ -226,17 +226,17 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                 AssemblyRecipe.AssemblyProgramType.LASER)
                 .save(recipeOutput, AppliedPneumatics.makeId("assembly/smart_cable_to_smart_dense_cable"));
 
-        assembly(SizedIngredient.of(AEParts.GLASS_CABLE.item(AEColor.TRANSPARENT), 16),
-                new ItemStack(AEParts.SMART_CABLE.item(AEColor.TRANSPARENT), 16),
+        assembly(SizedIngredient.of(AEParts.GLASS_CABLE.item(AEColor.TRANSPARENT), 8),
+                new ItemStack(AEParts.SMART_CABLE.item(AEColor.TRANSPARENT), 8),
                 AssemblyRecipe.AssemblyProgramType.LASER)
                 .save(recipeOutput, AppliedPneumatics.makeId("assembly/glass_cable_to_smart_cable"));
 
-        assembly(SizedIngredient.of(AEBlocks.DAMAGED_BUDDING_QUARTZ, 1),
+        assembly(SizedIngredient.of(AEBlocks.DAMAGED_BUDDING_QUARTZ, 2),
                 new ItemStack(AEBlocks.CHIPPED_BUDDING_QUARTZ, 1),
                 AssemblyRecipe.AssemblyProgramType.LASER)
                 .save(recipeOutput, AppliedPneumatics.makeId("assembly/damage_budding_quartz_to_chipped_budding_quartz"));
 
-        assembly(SizedIngredient.of(AEBlocks.CHIPPED_BUDDING_QUARTZ, 1),
+        assembly(SizedIngredient.of(AEBlocks.CHIPPED_BUDDING_QUARTZ, 2),
                 new ItemStack(AEBlocks.FLAWED_BUDDING_QUARTZ, 1),
                 AssemblyRecipe.AssemblyProgramType.LASER)
                 .save(recipeOutput, AppliedPneumatics.makeId("assembly/chipped_budding_quartz_to_flaw_budding_quartz"));
@@ -287,19 +287,19 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                 .save(recipeOutput, AppliedPneumatics.makeId("assembly/silicon_to_silicon_print"));
 
         // eae联动-恩特罗装配线
-        assembly(SizedIngredient.of(EAESingletons.HARDLY_ENTROIZED_FLUIX_BUDDING, 1),
+        assembly(SizedIngredient.of(EAESingletons.HARDLY_ENTROIZED_FLUIX_BUDDING, 2),
                 new ItemStack(EAESingletons.HALF_ENTROIZED_FLUIX_BUDDING, 1),
                 AssemblyRecipe.AssemblyProgramType.LASER)
                 .save(recipeOutput.withConditions(new ModLoadedCondition(AppliedPneumatics.EAE_MODID)),
                         AppliedPneumatics.makeId("assembly/hardly_entropized_fluix_budding_to_half_entropized_fluix_budding"));
 
-        assembly(SizedIngredient.of(EAESingletons.HALF_ENTROIZED_FLUIX_BUDDING, 1),
+        assembly(SizedIngredient.of(EAESingletons.HALF_ENTROIZED_FLUIX_BUDDING, 2),
                 new ItemStack(EAESingletons.MOSTLY_ENTROIZED_FLUIX_BUDDING, 1),
                 AssemblyRecipe.AssemblyProgramType.LASER)
                 .save(recipeOutput.withConditions(new ModLoadedCondition(AppliedPneumatics.EAE_MODID)),
                         AppliedPneumatics.makeId("assembly/half_entropized_fluix_budding_to_mostly_entropized_fluix_budding"));
 
-        assembly(SizedIngredient.of(EAESingletons.MOSTLY_ENTROIZED_FLUIX_BUDDING, 1),
+        assembly(SizedIngredient.of(EAESingletons.MOSTLY_ENTROIZED_FLUIX_BUDDING, 2),
                 new ItemStack(EAESingletons.FULLY_ENTROIZED_FLUIX_BUDDING, 1),
                 AssemblyRecipe.AssemblyProgramType.LASER)
                 .save(recipeOutput.withConditions(new ModLoadedCondition(AppliedPneumatics.EAE_MODID)),

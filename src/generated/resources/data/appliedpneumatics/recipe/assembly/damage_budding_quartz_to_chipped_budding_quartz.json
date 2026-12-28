@@ -1,7 +1,7 @@
 {
   "type": "pneumaticcraft:assembly_laser",
   "input": {
-    "count": 1,
+    "count": 2,
     "item": "ae2:damaged_budding_quartz"
   },
   "program": "laser",

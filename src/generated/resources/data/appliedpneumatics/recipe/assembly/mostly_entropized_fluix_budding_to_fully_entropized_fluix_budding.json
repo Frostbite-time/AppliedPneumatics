@@ -7,7 +7,7 @@
   ],
   "type": "pneumaticcraft:assembly_laser",
   "input": {
-    "count": 1,
+    "count": 2,
     "item": "extendedae:entro_budding_mostly"
   },
   "program": "laser",
