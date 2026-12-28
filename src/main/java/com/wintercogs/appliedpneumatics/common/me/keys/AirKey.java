@@ -7,13 +7,12 @@ import com.mojang.serialization.MapCodec;
 import com.wintercogs.appliedpneumatics.AppliedPneumatics;
 import com.wintercogs.appliedpneumatics.common.me.keys.types.AirKeyType;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueOutput;
 
 import java.util.List;
 
@@ -22,7 +21,7 @@ import java.util.List;
  */
 public class AirKey extends AEKey
 {
-    private static final ResourceLocation ID = ResourceLocation.tryBuild(AppliedPneumatics.MODID, "air_key");
+    private static final Identifier ID = Identifier.tryBuild(AppliedPneumatics.MODID, "air_key");
 
     public static final AirKey INSTANCE = new AirKey();
     // 没有实际数据要存储，AE会在外部帮忙写入类型
@@ -47,9 +46,8 @@ public class AirKey extends AEKey
 
     // 无内部数据
     @Override
-    public CompoundTag toTag(HolderLookup.Provider registries)
+    public void toTag(ValueOutput tag)
     {
-        return new CompoundTag();
     }
 
     // 按每字节一
@@ -60,7 +58,7 @@ public class AirKey extends AEKey
     }
 
     @Override
-    public ResourceLocation getId()
+    public Identifier getId()
     {
         return ID;
     }

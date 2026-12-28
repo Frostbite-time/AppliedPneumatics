@@ -2,7 +2,7 @@ package com.wintercogs.appliedpneumatics.util;
 
 import me.desht.pneumaticcraft.common.amadron.AmadronOfferManager;
 import me.desht.pneumaticcraft.common.recipes.amadron.AmadronOffer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Field;
@@ -19,7 +19,7 @@ public class AmadronOfferHelper
      * 通过 offerId 从 AmadronOfferManager 的 activeOffers 中拿对应的 AmadronOffer。
      */
     @SuppressWarnings("unchecked")
-    public static @Nullable AmadronOffer getActiveOffer(ResourceLocation offerId)
+    public static @Nullable AmadronOffer getActiveOffer(Identifier offerId)
     {
         try
         {
@@ -31,7 +31,7 @@ public class AmadronOfferHelper
             }
 
             AmadronOfferManager manager = AmadronOfferManager.getInstance();
-            Map<ResourceLocation, AmadronOffer> activeOffers = (Map<ResourceLocation, AmadronOffer>) ACTIVE_OFFERS_FIELD.get(manager);
+            Map<Identifier, AmadronOffer> activeOffers = (Map<Identifier, AmadronOffer>) ACTIVE_OFFERS_FIELD.get(manager);
 
             if (activeOffers == null) return null;
 

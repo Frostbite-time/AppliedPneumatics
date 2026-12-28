@@ -3,6 +3,7 @@
     "description": {
       "translate": "pack.appliedpneumatics.optional_textures"
     },
-    "pack_format": 34
+    "min_format": 84,
+    "max_format": 84
   }
 }

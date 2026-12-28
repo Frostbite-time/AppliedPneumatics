@@ -10,7 +10,7 @@ import com.wintercogs.appliedpneumatics.common.init.APDataComponents;
 import me.desht.pneumaticcraft.api.crafting.AmadronTradeResource;
 import me.desht.pneumaticcraft.common.amadron.AmadronOfferManager;
 import me.desht.pneumaticcraft.common.recipes.amadron.AmadronOffer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
@@ -28,7 +28,7 @@ public class AmadronPatternDetails implements IPatternDetails
     private final Input[] inputs;
     private final List<GenericStack> outputs;
 
-    private final ResourceLocation offerId;
+    private final Identifier offerId;
 
     public AmadronPatternDetails(AEItemKey definition)
     {
@@ -55,7 +55,7 @@ public class AmadronPatternDetails implements IPatternDetails
         outputs = new ArrayList<>(Collections.singleton(output));
     }
 
-    public ResourceLocation getOfferId()
+    public Identifier getOfferId()
     {
         return offerId;
     }
@@ -78,7 +78,7 @@ public class AmadronPatternDetails implements IPatternDetails
         return outputs;
     }
 
-    public static void encode(ItemStack stack, ResourceLocation offerId)
+    public static void encode(ItemStack stack, Identifier offerId)
     {
         if (AmadronOfferManager.getInstance().getOffer(offerId) != null)
         {

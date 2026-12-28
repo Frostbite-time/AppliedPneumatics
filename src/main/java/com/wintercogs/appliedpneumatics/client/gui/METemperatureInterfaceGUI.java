@@ -3,6 +3,7 @@ package com.wintercogs.appliedpneumatics.client.gui;
 import appeng.client.gui.implementations.UpgradeableScreen;
 import appeng.client.gui.style.StyleManager;
 import com.wintercogs.appliedpneumatics.common.menu.METemperatureInterfaceMenu;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
@@ -15,19 +16,19 @@ public class METemperatureInterfaceGUI extends UpgradeableScreen<METemperatureIn
         super(menu, playerInventory, title, StyleManager.loadStyleDoc("/screens/me_temperature_interface.json"));
 
         widgets.addButton("add_button_10", Component.literal("+10"), () -> {
-            double mult = hasShiftDown() ? 10 : 1;
+            double mult = Minecraft.getInstance().hasShiftDown() ? 10 : 1;
             menu.sendExpectedTemperatureActionToServer(10 * mult);
         });
         widgets.addButton("add_button_1", Component.literal("+1"), () -> {
-            double mult = hasShiftDown() ? 10 : 1;
+            double mult = Minecraft.getInstance().hasShiftDown() ? 10 : 1;
             menu.sendExpectedTemperatureActionToServer(1 * mult);
         });
         widgets.addButton("reduce_button_1", Component.literal("-1"), () -> {
-            double mult = hasShiftDown() ? 10 : 1;
+            double mult = Minecraft.getInstance().hasShiftDown() ? 10 : 1;
             menu.sendExpectedTemperatureActionToServer(-1 * mult);
         });
         widgets.addButton("reduce_button_10", Component.literal("-10"), () -> {
-            double mult = hasShiftDown() ? 10 : 1;
+            double mult = Minecraft.getInstance().hasShiftDown() ? 10 : 1;
             menu.sendExpectedTemperatureActionToServer(-10 * mult);
         });
     }

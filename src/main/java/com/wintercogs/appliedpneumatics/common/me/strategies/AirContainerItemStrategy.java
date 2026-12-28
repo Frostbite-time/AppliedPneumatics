@@ -8,7 +8,6 @@ import com.wintercogs.appliedpneumatics.util.APMath;
 import com.wintercogs.appliedpneumatics.util.AirHandlerHelper;
 import me.desht.pneumaticcraft.api.PNCCapabilities;
 import me.desht.pneumaticcraft.api.tileentity.IAirHandler;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
@@ -103,7 +102,7 @@ public class AirContainerItemStrategy implements ContainerItemStrategy<AirKey, A
         var fillSound = Fluids.WATER.getFluidType().getSound(player, SoundActions.BUCKET_FILL);
         if (fillSound != null)
         {
-            player.playNotifySound(fillSound, SoundSource.PLAYERS, 1.0F, 1.0F);
+            player.playSound(fillSound);
         }
     }
 
@@ -113,7 +112,7 @@ public class AirContainerItemStrategy implements ContainerItemStrategy<AirKey, A
         var fillSound = Fluids.WATER.getFluidType().getSound(player, SoundActions.BUCKET_EMPTY);
         if (fillSound != null)
         {
-            player.playNotifySound(fillSound, SoundSource.PLAYERS, 1.0F, 1.0F);
+            player.playSound(fillSound);
         }
     }
 

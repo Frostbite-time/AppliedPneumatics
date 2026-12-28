@@ -3,6 +3,7 @@ package com.wintercogs.appliedpneumatics.client.gui;
 import appeng.client.gui.implementations.UpgradeableScreen;
 import appeng.client.gui.style.StyleManager;
 import com.wintercogs.appliedpneumatics.common.menu.MEPressureInterfaceMenu;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
@@ -17,19 +18,19 @@ public class MEPressureInterfaceGUI extends UpgradeableScreen<MEPressureInterfac
         super(menu, inv, title, StyleManager.loadStyleDoc("/screens/me_pressure_interface.json"));
 
         widgets.addButton("add_button_1", Component.literal("+1"), () -> {
-            float mult = hasShiftDown() ? 5 : 1;
+            float mult = Minecraft.getInstance().hasShiftDown() ? 5 : 1;
             menu.sendExpectedPressureActionToServer(1 * mult);
         });
         widgets.addButton("add_button_01", Component.literal("+0.1"), () -> {
-            float mult = hasShiftDown() ? 5 : 1;
+            float mult = Minecraft.getInstance().hasShiftDown() ? 5 : 1;
             menu.sendExpectedPressureActionToServer(0.1f * mult);
         });
         widgets.addButton("reduce_button_01", Component.literal("-0.1"), () -> {
-            float mult = hasShiftDown() ? 5 : 1;
+            float mult = Minecraft.getInstance().hasShiftDown() ? 5 : 1;
             menu.sendExpectedPressureActionToServer(-0.1f * mult);
         });
         widgets.addButton("reduce_button_1", Component.literal("-1"), () -> {
-            float mult = hasShiftDown() ? 5 : 1;
+            float mult = Minecraft.getInstance().hasShiftDown() ? 5 : 1;
             menu.sendExpectedPressureActionToServer(-1 * mult);
         });
     }

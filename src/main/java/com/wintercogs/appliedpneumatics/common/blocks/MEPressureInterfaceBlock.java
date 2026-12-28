@@ -33,6 +33,6 @@ public class MEPressureInterfaceBlock extends AEBaseEntityBlock<MEPressureInterf
             if (level.getBlockEntity(pos) instanceof MEPressureInterfaceBlockEntity be)
                 MenuOpener.open(APMenus.ME_PRESSURE_INTERFACE_MENU.get(), player, MenuLocators.forBlockEntity(be));
         }
-        return InteractionResult.SUCCESS_NO_ITEM_USED;
+        return InteractionResult.SUCCESS;
     }
 }

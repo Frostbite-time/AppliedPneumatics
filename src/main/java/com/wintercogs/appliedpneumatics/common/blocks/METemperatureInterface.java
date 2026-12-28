@@ -41,6 +41,6 @@ public class METemperatureInterface extends AEBaseEntityBlock<METemperatureInter
             if (level.getBlockEntity(pos) instanceof METemperatureInterfaceBlockEntity be)
                 MenuOpener.open(APMenus.ME_TEMPERATURE_INTERFACE_MENU.get(), player, MenuLocators.forBlockEntity(be));
         }
-        return InteractionResult.SUCCESS_NO_ITEM_USED;
+        return InteractionResult.SUCCESS;
     }
 }

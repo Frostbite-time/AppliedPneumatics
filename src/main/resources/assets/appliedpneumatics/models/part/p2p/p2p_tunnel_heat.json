@@ -1,5 +1,5 @@
 {
-  "parent": "ae2:part/p2p/p2p_tunnel_base",
+  "parent": "ae2:part/p2p_tunnel_base",
   "textures": {
     "type": "appliedpneumatics:part/p2p_tunnel_heat"
   }

@@ -1,6 +1,6 @@
 package com.wintercogs.appliedpneumatics.client.me;
 
-import appeng.api.client.AEKeyRendering;
+import appeng.client.api.AEKeyRendering;
 import com.wintercogs.appliedpneumatics.client.me.render.AirKeyRenderHandler;
 import com.wintercogs.appliedpneumatics.common.me.keys.AirKey;
 import com.wintercogs.appliedpneumatics.common.me.keys.types.AirKeyType;

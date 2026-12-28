@@ -2,13 +2,14 @@ package com.wintercogs.appliedpneumatics.client.gui.widgets;
 
 import appeng.client.gui.widgets.AE2Button;
 import appeng.core.AppEng;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.wintercogs.appliedpneumatics.AppliedPneumatics;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.WidgetSprites;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 
 /**
@@ -17,9 +18,9 @@ import net.minecraft.util.Mth;
 public class AE2TinyButton extends AE2Button
 {
     protected static final WidgetSprites SPRITES = new WidgetSprites(
-            ResourceLocation.fromNamespaceAndPath(AppliedPneumatics.MODID, "ae_tiny_button"),
+            Identifier.fromNamespaceAndPath(AppliedPneumatics.MODID, "ae_tiny_button"),
             AppEng.makeId("button_disabled"),
-            ResourceLocation.fromNamespaceAndPath(AppliedPneumatics.MODID, "ae_tiny_button_highlighted"));
+            Identifier.fromNamespaceAndPath(AppliedPneumatics.MODID, "ae_tiny_button_highlighted"));
 
     public AE2TinyButton(int pX, int pY, int pWidth, int pHeight, Component component, OnPress onPress)
     {
@@ -33,15 +34,11 @@ public class AE2TinyButton extends AE2Button
 
 
     @Override
-    protected void renderWidget(GuiGraphics pGuiGraphics, int pMouseX, int pMouseY, float pPartialTick)
+    protected void extractContents(GuiGraphicsExtractor pGuiGraphics, int pMouseX, int pMouseY, float pPartialTick)
     {
         Minecraft minecraft = Minecraft.getInstance();
-        pGuiGraphics.setColor(1.0F, 1.0F, 1.0F, this.alpha);
-        RenderSystem.enableBlend();
-        RenderSystem.enableDepthTest();
-        pGuiGraphics.blitSprite(SPRITES.get(this.active, this.isHovered()), this.getX(), this.getY(), this.getWidth(),
-                this.getHeight());
-        pGuiGraphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+        pGuiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, SPRITES.get(this.active, this.isHovered()),
+                this.getX(), this.getY(), this.getWidth(), this.getHeight(), ARGB.white(this.alpha));
         if (!this.active)
         {
             this.renderButtonText(pGuiGraphics, minecraft.font, 2, 0x413f54 | Mth.ceil(this.alpha * 255.0F) << 24, -1);

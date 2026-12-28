@@ -1,7 +1,7 @@
 package com.wintercogs.appliedpneumatics.common.init.clients;
 
 import appeng.client.gui.me.common.MEStorageScreen;
-import appeng.init.client.InitScreens;
+import appeng.client.InitScreens;
 import appeng.menu.me.common.MEStorageMenu;
 import com.wintercogs.appliedpneumatics.AppliedPneumatics;
 import com.wintercogs.appliedpneumatics.client.gui.AmadronWirelessTerminalGUI;

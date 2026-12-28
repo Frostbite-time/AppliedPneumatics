@@ -29,7 +29,7 @@ public class MEAmadronProcessStation extends AEBaseEntityBlock<MEAmadronProcessS
             if (level.getBlockEntity(pos) instanceof MEAmadronProcessStationBlockEntity be)
                 MenuOpener.open(APMenus.ME_AMADRON_PROCESS_STATION_MENU.get(), player, MenuLocators.forBlockEntity(be));
         }
-        return InteractionResult.SUCCESS_NO_ITEM_USED;
+        return InteractionResult.SUCCESS;
     }
 
 }

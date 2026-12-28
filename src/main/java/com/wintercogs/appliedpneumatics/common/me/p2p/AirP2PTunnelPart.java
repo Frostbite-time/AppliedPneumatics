@@ -2,11 +2,7 @@ package com.wintercogs.appliedpneumatics.common.me.p2p;
 
 
 import appeng.api.parts.IPartItem;
-import appeng.api.parts.IPartModel;
-import appeng.items.parts.PartModels;
-import appeng.parts.p2p.P2PModels;
 import appeng.parts.p2p.P2PTunnelPart;
-import com.wintercogs.appliedpneumatics.AppliedPneumatics;
 import com.wintercogs.appliedpneumatics.common.me.keys.types.AirKeyType;
 import it.unimi.dsi.fastutil.floats.FloatPredicate;
 import me.desht.pneumaticcraft.api.PNCCapabilities;
@@ -16,7 +12,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
@@ -40,22 +35,6 @@ import java.util.Locale;
 // 不仅实现了IAirHandlerMachine，还实现了两个，XD
 public class AirP2PTunnelPart extends P2PTunnelPart<AirP2PTunnelPart>
 {
-    private static final P2PModels MODELS =
-            new P2PModels(ResourceLocation.tryBuild(AppliedPneumatics.MODID, "part/p2p/p2p_tunnel_air"));
-
-
-    @PartModels
-    public static List<IPartModel> getModels()
-    {
-        return MODELS.getModels();
-    }
-
-    @Override
-    public IPartModel getStaticModels()
-    {
-        return MODELS.getModel(this.isPowered(), this.isActive());
-    }
-
     private static final BlockCapability<IAirHandlerMachine, Direction> AIR_CAP =
             PNCCapabilities.AIR_HANDLER_MACHINE;
 

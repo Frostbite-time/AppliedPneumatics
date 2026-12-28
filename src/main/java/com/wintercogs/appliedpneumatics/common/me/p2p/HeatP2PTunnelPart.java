@@ -3,12 +3,8 @@ package com.wintercogs.appliedpneumatics.common.me.p2p;
 import appeng.api.config.Actionable;
 import appeng.api.config.PowerMultiplier;
 import appeng.api.parts.IPartItem;
-import appeng.api.parts.IPartModel;
 import appeng.core.AEConfig;
-import appeng.items.parts.PartModels;
-import appeng.parts.p2p.P2PModels;
 import appeng.parts.p2p.P2PTunnelPart;
-import com.wintercogs.appliedpneumatics.AppliedPneumatics;
 import me.desht.pneumaticcraft.api.PNCCapabilities;
 import me.desht.pneumaticcraft.api.heat.HeatBehaviour;
 import me.desht.pneumaticcraft.api.heat.IHeatExchangerLogic;
@@ -19,7 +15,6 @@ import me.desht.pneumaticcraft.common.heat.HeatExchangerManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -42,23 +37,6 @@ import java.util.function.BiPredicate;
 // XD，又实现了2个在注释里面被标记不要实现的接口
 public class HeatP2PTunnelPart extends P2PTunnelPart<HeatP2PTunnelPart>
 {
-
-    private static final P2PModels MODELS =
-            new P2PModels(ResourceLocation.tryBuild(AppliedPneumatics.MODID, "part/p2p/p2p_tunnel_heat"));
-
-    @PartModels
-    public static List<IPartModel> getModels()
-    {
-        return MODELS.getModels();
-    }
-
-    @Override
-    public IPartModel getStaticModels()
-    {
-        return MODELS.getModel(this.isPowered(), this.isActive());
-    }
-
-
     private static final BlockCapability<IHeatExchangerLogic, Direction> HEAT_CAP = PNCCapabilities.HEAT_EXCHANGER_BLOCK;
 
     // 输入端面对的邻居的能力缓存
@@ -223,7 +201,7 @@ public class HeatP2PTunnelPart extends P2PTunnelPart<HeatP2PTunnelPart>
             BlockEntity selfBe = getBlockEntity();
             if (selfBe == null) return;
             Level level = selfBe.getLevel();
-            if (level == null || level.isClientSide) return;
+            if (level == null || level.isClientSide()) return;
 
             IHeatExchangerLogic source = resolveInputAdjacentOrNull();
             if (source == null) return;

@@ -4,17 +4,17 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
-public record EncodedAmadronPattern(ResourceLocation offerId)
+public record EncodedAmadronPattern(Identifier offerId)
 {
     public static final Codec<EncodedAmadronPattern> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            ResourceLocation.CODEC.fieldOf("offerId").forGetter(EncodedAmadronPattern::offerId)
+            Identifier.CODEC.fieldOf("offerId").forGetter(EncodedAmadronPattern::offerId)
     ).apply(instance, EncodedAmadronPattern::new));
 
     public static final StreamCodec<FriendlyByteBuf, EncodedAmadronPattern> STREAM_CODEC =
             StreamCodec.composite(
-                    ResourceLocation.STREAM_CODEC,
+                    Identifier.STREAM_CODEC,
                     EncodedAmadronPattern::offerId,
                     EncodedAmadronPattern::new
             );
